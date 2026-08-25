@@ -1,0 +1,7 @@
+# Copy this to %USERPROFILE%\.wslconfig on a new Windows machine, then run
+# `wsl --shutdown` and reopen WSL. Makes WSL2 work behind corporate VPN/Zscaler.
+
+[wsl2]
+networkingMode=mirrored
+dnsTunneling=true
+autoProxy=true

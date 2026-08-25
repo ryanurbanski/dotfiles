@@ -98,12 +98,39 @@ Built incrementally — this tracks what actually works right now:
 - [x] Repo created (private), personal git identity
 - [x] Windows AutoHotkey vim bindings (`windows/autohotkey/Vim.ahk`)
 - [x] Oh My Posh Powerlevel10k theme (`home/oh-my-posh/`)
-- [ ] `flake.nix` + `home.nix`
+- [x] `flake.nix` + `home.nix` (+ `flake.lock` pinned)
+- [x] Determinate Nix + home-manager installed and switching cleanly in WSL2
+- [ ] Default login shell → zsh (`chsh`)
+- [ ] WSL2 mirrored networking (work with VPN on)
 - [ ] WezTerm config (`home/wezterm/wezterm.lua`)
 - [ ] LazyVim config (`home/nvim/`)
 - [ ] tmux config (`home/tmux/tmux.conf`)
 - [ ] `bootstrap.sh` + `rebuild.sh`
 - [ ] Claude Code + `AGENTS.md`
+
+## Known gotchas (WSL2 + corporate network)
+
+Two things bit us during setup — a fresh machine will hit them too:
+
+1. **VPN/endpoint security blocks WSL2's network.** With the corporate VPN
+   (Zscaler-style) on, WSL2's virtual adapter can't reach the internet (DNS
+   resolves, but all HTTPS times out) even though Windows is fine. Fix: enable
+   **mirrored networking** in `%USERPROFILE%\.wslconfig`:
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   dnsTunneling=true
+   autoProxy=true
+   ```
+   then `wsl --shutdown` and reopen. (Quick unblock while configuring: just turn
+   the VPN off — none of the Nix downloads need it.)
+2. **Git "dubious ownership" on `/mnt/c`.** The repo lives on Windows drvfs, so
+   libgit2 refuses to read the flake. Before the first `home-manager switch` on a
+   new machine, run:
+   ```bash
+   git config --global --add safe.directory '*'
+   ```
+   (`home.nix` also bakes this into the managed git config for subsequent runs.)
 
 ## Security notes
 
