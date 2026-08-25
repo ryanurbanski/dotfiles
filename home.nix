@@ -27,9 +27,11 @@
     syntaxHighlighting.enable = true;
   };
 
-  # Reuse the existing Powerlevel10k theme; module wires it into zsh automatically.
+  # Prompt theming disabled for now — the Powerlevel10k theme is too busy. Revisit
+  # and pick a cleaner theme once the rest of the environment is working. Flip
+  # enable back to true to restore.
   programs.oh-my-posh = {
-    enable = true;
+    enable = false;
     enableZshIntegration = true;
     settings = builtins.fromJSON (builtins.readFile ./home/oh-my-posh/Powerlevel10k_classic.omp.json);
   };
