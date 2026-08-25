@@ -39,7 +39,12 @@
   # include so those use the work email — tracked as a later step.
   programs.git = {
     enable = true;
-    userName = "Ryan Urbanski";
-    userEmail = "36831427+ryanurbanski@users.noreply.github.com";
+    settings = {
+      user.name = "Ryan Urbanski";
+      user.email = "36831427+ryanurbanski@users.noreply.github.com";
+      # This repo lives on /mnt/c (Windows drvfs); libgit2 rejects it as "dubious
+      # ownership" otherwise, which breaks Nix reading the flake.
+      safe.directory = "*";
+    };
   };
 }
