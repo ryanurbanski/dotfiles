@@ -1,0 +1,114 @@
+# dotfiles
+
+Personal, portable development environment. **One repo, one command, and a fresh
+machine ends up configured the same way** — WSL2 (Ubuntu) today, macOS later.
+
+The whole environment is declared with **Nix + home-manager**, so setting up a new
+machine is reproducible instead of a pile of manual steps.
+
+## What's in the stack
+
+| Layer | Tool |
+|-------|------|
+| Package manager | Nix (Determinate installer) + home-manager |
+| Terminal | WezTerm (one Lua config, Windows + macOS) |
+| Shell | zsh (autosuggestions + syntax highlighting) |
+| Prompt | Oh My Posh (Powerlevel10k theme — same file in PowerShell and WSL2) |
+| Editor | LazyVim (Neovim distro) |
+| Multiplexer | tmux + vim-tmux-navigator (Ctrl+h/j/k/l across panes & splits) |
+| Windows extras | AutoHotkey vim bindings, VSCode keybindings |
+
+## Repo layout
+
+```
+dotfiles/
+  flake.nix          # wires up home-manager (Linux now; macOS/Darwin added later)
+  home.nix           # packages + programs — the shared, cross-platform core
+  home/
+    nvim/            # LazyVim config (live-edited via mkOutOfStoreSymlink)
+    tmux/            # tmux.conf
+    wezterm/         # wezterm.lua
+    oh-my-posh/      # Powerlevel10k_classic.omp.json
+  windows/
+    autohotkey/      # Vim.ahk  (CapsLock->Esc, CapsLock+hjkl nav, modifier remaps)
+    vscode/          # keybindings.json
+  bootstrap.sh       # fresh machine: install Nix + first home-manager switch
+  rebuild.sh         # daily: apply config changes (home-manager switch)
+```
+
+## Setting up a new machine
+
+### A. Windows host prep (skip on macOS)
+1. Install **WSL2 + Ubuntu**: `wsl --install -d Ubuntu`
+2. Install **WezTerm** (https://wezterm.org) and point `%USERPROFILE%\.wezterm.lua`
+   at `windows` → `home/wezterm/wezterm.lua`.
+3. Install **AutoHotkey**, then run `windows/autohotkey/Vim.ahk` (add a shortcut to it
+   in `shell:startup` to load it at login).
+4. Install the **JetBrainsMono Nerd Font** (needed for LazyVim's icons).
+
+### B. The Nix part (identical on WSL2 Ubuntu and macOS)
+1. **Install Determinate Nix:**
+   ```bash
+   curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
+   ```
+2. **Clone this repo** and symlink it to a stable path:
+   ```bash
+   git clone https://github.com/ryanurbanski/dotfiles.git ~/dotfiles-src
+   ln -sfn ~/dotfiles-src ~/.dotfiles
+   ```
+   > On this Windows machine the repo lives in OneDrive at
+   > `…/ryan/dotfiles`, and `~/.dotfiles` in WSL2 is symlinked to it via `/mnt/c/…`.
+3. **Apply the environment:**
+   ```bash
+   nix run home-manager -- switch --flake ~/.dotfiles
+   ```
+   `bootstrap.sh` wraps steps 1 and 3 for a one-shot setup.
+
+### C. Authenticate the tools
+```bash
+gh auth login          # GitHub (personal account)
+claude auth login      # Claude Code CLI
+ssh-keygen -t ed25519 -C "you@example.com"   # then add ~/.ssh/id_ed25519.pub to GitHub
+```
+
+## Daily use
+
+Edit configs in this repo, then:
+```bash
+./rebuild.sh           # = home-manager switch --flake ~/.dotfiles
+```
+**Neovim/LazyVim config is the exception** — it's symlinked live via
+`mkOutOfStoreSymlink`, so edits under `home/nvim/` take effect immediately with **no
+rebuild**.
+
+## macOS migration (when the time comes)
+
+The `home.nix` packages and programs are **identical** on macOS. To add a Mac:
+1. Install Determinate Nix (same command as above).
+2. Add a `darwinConfigurations` block to `flake.nix` and a `nix-homebrew` input for
+   GUI apps (casks).
+3. `darwin-rebuild switch --flake ~/.dotfiles`.
+4. Install WezTerm (dmg) — the same `wezterm.lua` works; its OS detection skips the
+   WSL-specific bits.
+
+## Status
+
+Built incrementally — this tracks what actually works right now:
+
+- [x] Repo created (private), personal git identity
+- [x] Windows AutoHotkey vim bindings (`windows/autohotkey/Vim.ahk`)
+- [x] Oh My Posh Powerlevel10k theme (`home/oh-my-posh/`)
+- [ ] `flake.nix` + `home.nix`
+- [ ] WezTerm config (`home/wezterm/wezterm.lua`)
+- [ ] LazyVim config (`home/nvim/`)
+- [ ] tmux config (`home/tmux/tmux.conf`)
+- [ ] `bootstrap.sh` + `rebuild.sh`
+- [ ] Claude Code + `AGENTS.md`
+
+## Security notes
+
+- Repo is **private**.
+- `.gitignore` blocks keys, `.env`, and the surrounding OneDrive folder's
+  `google_gemini_api/` and `CloudKey.ps1` (corporate credential tooling — never
+  committed).
+- No secrets live in shell configs; API keys come from the environment at runtime.

@@ -1,0 +1,16 @@
+# Secrets — never commit
+*.pem
+*_key
+*.key
+*.secret
+secrets.*
+.env
+.envrc
+
+# Machine/local junk
+.DS_Store
+Thumbs.db
+
+# Anything from the surrounding OneDrive folder that must never be pulled in
+google_gemini_api/
+CloudKey.ps1
