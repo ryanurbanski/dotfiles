@@ -100,8 +100,8 @@ Built incrementally — this tracks what actually works right now:
 - [x] Oh My Posh Powerlevel10k theme (`home/oh-my-posh/`)
 - [x] `flake.nix` + `home.nix` (+ `flake.lock` pinned)
 - [x] Determinate Nix + home-manager installed and switching cleanly in WSL2
+- [x] WSL2 mirrored networking (restores IPv6 with VPN on; IPv4/GitHub still needs VPN off — see gotchas)
 - [ ] Default login shell → zsh (`chsh`)
-- [ ] WSL2 mirrored networking (work with VPN on)
 - [ ] WezTerm config (`home/wezterm/wezterm.lua`)
 - [ ] LazyVim config (`home/nvim/`)
 - [ ] tmux config (`home/tmux/tmux.conf`)
@@ -112,18 +112,21 @@ Built incrementally — this tracks what actually works right now:
 
 Two things bit us during setup — a fresh machine will hit them too:
 
-1. **VPN/endpoint security blocks WSL2's network.** With the corporate VPN
-   (Zscaler-style) on, WSL2's virtual adapter can't reach the internet (DNS
-   resolves, but all HTTPS times out) even though Windows is fine. Fix: enable
-   **mirrored networking** in `%USERPROFILE%\.wslconfig`:
+1. **The corporate VPN blocks WSL2's IPv4 traffic.** With the VPN on, WSL2 can't
+   reach IPv4-only hosts — notably **github.com** — even though Windows is fine.
+   (DNS resolves; HTTPS just times out over IPv4. IPv6 CDNs like the Nix cache
+   still work.) Mirrored networking (`%USERPROFILE%\.wslconfig` below) restores
+   IPv6 with the VPN on, but does **not** fix IPv4/GitHub:
    ```ini
    [wsl2]
    networkingMode=mirrored
    dnsTunneling=true
    autoProxy=true
    ```
-   then `wsl --shutdown` and reopen. (Quick unblock while configuring: just turn
-   the VPN off — none of the Nix downloads need it.)
+   **Working practice:** turn the **VPN off** for dev-environment changes — Nix
+   switches, `git push/pull`, LazyVim plugin installs — then back on for normal
+   work. None of the day-to-day editing needs the network. (Also a copy of the
+   `.wslconfig` lives at `windows/wslconfig.txt`.)
 2. **Git "dubious ownership" on `/mnt/c`.** The repo lives on Windows drvfs, so
    libgit2 refuses to read the flake. Before the first `home-manager switch` on a
    new machine, run:
