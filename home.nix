@@ -41,6 +41,23 @@ in
   programs.starship = {
     enable = true;
     enableZshIntegration = true;
+    # Explicit format, matching the reference dotfiles. Listing the modules by name is
+    # what keeps the prompt quiet: Starship's default format appends every toolchain it
+    # detects (`via 🌙` in a Lua dir, `via  ` in a Node one), and omitting them here
+    # suppresses that. Add a module back by name if you ever want it.
+    # TODO: revisit the styling — this is the reference's layout, not yet tuned.
+    settings = {
+      add_newline = false;
+      format = "$directory$git_branch$git_status$line_break$character";
+      # Right-aligned, so timings sit out of the way of the path and git state. Lands on
+      # the input line (the ❯ row) — Starship anchors the right prompt to where you type.
+      right_format = "$cmd_duration";
+      character = {
+        success_symbol = "[❯](purple)";
+        error_symbol = "[❯](red)";
+      };
+      cmd_duration.format = "[$duration]($style) "; # trailing space = margin from the edge
+    };
   };
 
   # Personal identity for this machine. NOTE: this sets the *global* git identity in
