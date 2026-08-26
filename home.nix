@@ -1,5 +1,11 @@
 { config, pkgs, ... }:
 
+let
+  # Repo path on disk. mkOutOfStoreSymlink targets must be absolute paths OUTSIDE
+  # the Nix store, so we point straight at the working tree — edits to linked config
+  # files are then live (no rebuild needed for content changes).
+  dotfiles = "${config.home.homeDirectory}/.dotfiles";
+in
 {
   home.username = "urbanskr";
   home.homeDirectory = "/home/urbanskr";
@@ -45,9 +51,16 @@
     settings = {
       user.name = "Ryan Urbanski";
       user.email = "36831427+ryanurbanski@users.noreply.github.com";
-      # This repo lives on /mnt/c (Windows drvfs); libgit2 rejects it as "dubious
-      # ownership" otherwise, which breaks Nix reading the flake.
+      # Defensive: the drvfs "dubious ownership" guard from when this lived on
+      # /mnt/c. Harmless now that the repo is on the native WSL filesystem.
       safe.directory = "*";
     };
   };
+
+  # ── Live-symlinked configs (kunchenguid pattern) ──────────────────────────────
+  # Point ~/.config/<app> straight at the repo via mkOutOfStoreSymlink: edit
+  # ~/.dotfiles/home/.config/<app> directly and it's live (no rebuild for content).
+  # nvim + wezterm get added here the same way once authored.
+  home.file.".config/tmux".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/tmux";
 }
