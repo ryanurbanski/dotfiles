@@ -7,7 +7,8 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
 - **Repo:** private `ryanurbanski/dotfiles` (personal GitHub). Lives **natively** at `~/.dotfiles`
   in WSL2 (real dir, mac-like) — NOT on the Windows drive. GitHub is the source of truth/backup.
 - **Stack:** Nix (Determinate) + home-manager → zsh + **Starship** prompt, core CLI tools
-  (neovim 0.12, tmux, ripgrep, fd, fzf, jq, lazygit, gh). WezTerm + LazyVim + tmux config still TODO.
+  (neovim 0.12, tmux, ripgrep, fd, fzf, jq, lazygit, gh, claude-code). WezTerm + LazyVim + tmux config still TODO.
+  Flake sets `config.allowUnfree = true` (for claude-code).
 
 ## How to work in this repo
 - **Apply config changes:** `./rebuild.sh`  (= `home-manager switch --flake ~/.dotfiles#urbanskr -b backup`).
@@ -36,7 +37,7 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
 2. WezTerm install + config (`home/wezterm/wezterm.lua`)
 3. LazyVim config (`home/nvim/`)
 4. tmux config (`home/tmux/tmux.conf`) + vim-tmux-navigator
-5. Claude CLI + `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks
+5. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
 
 ## Conventions
 - Keep `home.nix` cross-platform; macOS specifics go in a future `darwinConfigurations` block in `flake.nix`.
