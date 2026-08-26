@@ -113,7 +113,11 @@ Built incrementally — this tracks what actually works right now:
 - [x] tmux base config (`home/.config/tmux/tmux.conf`, live-symlinked)
 - [x] WezTerm installed on Windows + config (`home/.config/wezterm/wezterm.lua`) and Windows stub
 - [x] Default shell → zsh via WezTerm launching a login bash that `exec`s `zsh -l` (no `chsh` needed)
-- [ ] LazyVim config (`home/.config/nvim/`)
+- [x] Starship prompt format pinned explicitly (no toolchain modules; duration on the right)
+- [x] LazyVim (`home/.config/nvim/`) — 33 plugins, 23 treesitter parsers building
+- [x] vim-tmux-navigator wired on both sides (Ctrl+h/j/k/l across nvim splits + tmux panes)
+- [ ] node/npm for npm-based LSP servers (ts_ls, angularls) — left out on purpose, see CLAUDE.md
+- [ ] LazyVim customization (options, keymaps, language extras)
 - [ ] Claude Code + `AGENTS.md`
 
 ## Known gotchas (WSL2 + corporate network)

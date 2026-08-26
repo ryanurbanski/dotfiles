@@ -27,7 +27,22 @@ in
     lazygit
     gh # GitHub CLI — also configures the git credential helper for push/pull
     claude-code # Claude Code CLI (unfree — needs allowUnfree in flake.nix)
+
+    # LazyVim toolchain. Not optional: nvim-treesitter compiles its parsers from C, so
+    # without a compiler + make every `:TSInstall` fails, and Mason unpacks most LSP
+    # servers from zips. WSL2 Ubuntu ships none of these.
+    gcc
+    gnumake
+    unzip
+    # nvim-treesitter's `main` branch (what LazyVim 16 ships) compiles parsers via the
+    # tree-sitter CLI, not just a C compiler — without it every parser install fails.
+    # Mason can't supply it here because its installer needs npm or cargo, and neither
+    # is present; nix is the more reliable source anyway.
+    tree-sitter
+    stylua # Lua formatter — the starter ships a stylua.toml expecting it
   ];
+
+  home.sessionVariables.EDITOR = "nvim";
 
   programs.zsh = {
     enable = true;
@@ -77,7 +92,8 @@ in
   # ── Live-symlinked configs (kunchenguid pattern) ──────────────────────────────
   # Point ~/.config/<app> straight at the repo via mkOutOfStoreSymlink: edit
   # ~/.dotfiles/home/.config/<app> directly and it's live (no rebuild for content).
-  # nvim gets added here the same way once authored.
+  home.file.".config/nvim".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/nvim";
   home.file.".config/tmux".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/tmux";
   # WezTerm runs Windows-side under WSL2 and loads this via windows/wezterm/wezterm-stub.lua,

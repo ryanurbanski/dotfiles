@@ -30,7 +30,7 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
   flake.nix  home.nix  flake.lock  rebuild.sh  bootstrap.sh
   home/.config/tmux/tmux.conf      (done — live-symlinked via mkOutOfStoreSymlink)
   home/.config/wezterm/wezterm.lua (done — canonical, cross-platform; branches on wezterm.target_triple)
-  home/.config/nvim/ (LazyVim — TODO)
+  home/.config/nvim/ (LazyVim starter + lua/plugins/tmux-navigator.lua; lazy-lock.json is committed)
   home/oh-my-posh/  (old Powerlevel10k theme, kept for Windows PowerShell; not WSL-linked)
   windows/autohotkey/Vim.ahk  windows/wslconfig.txt  windows/wezterm/wezterm-stub.lua
 ```
@@ -51,10 +51,25 @@ Same trap applies to anything else launching nix binaries non-interactively (tmu
 absolute `~/.nix-profile/bin/` path. Verify with `env -i HOME=$HOME bash -lc 'command -v <bin>'`
 (keep HOME — clearing it breaks profile sourcing and gives a false negative).
 
+## LazyVim notes
+- Stock LazyVim starter — no options/keymaps/autocmds customized yet, so
+  `lua/config/*.lua` are still the untouched defaults and `lua/plugins/example.lua` is
+  entirely commented out. Only addition is `lua/plugins/tmux-navigator.lua`.
+- **Treesitter needs the `tree-sitter` CLI**, not just a C compiler: LazyVim 16 ships
+  nvim-treesitter's `main` branch, which compiles parsers via the CLI. Mason can't install
+  it here (its installer wants npm or cargo, neither present), so `tree-sitter` comes from
+  nix in `home.nix`, along with `gcc`/`gnumake`/`unzip`/`stylua`.
+- **No node/npm installed**, deliberately — a global nix nodejs would fight the per-project
+  versions work Angular repos pin. Mason can't install npm-based LSP servers (ts_ls, angularls,
+  eslint) until node exists; decide per-project (fnm/nvm) rather than globally.
+- Headless `nvim --headless +"Lazy! sync"` aborts async Mason/treesitter work on exit. To
+  install parsers non-interactively use
+  `nvim --headless -c "lua require('nvim-treesitter').install({'lua'}):wait(400000)" -c qa`.
+
 ## TODO (rough order)
-1. LazyVim config (`home/.config/nvim/`) + vim-tmux-navigator nvim side (tmux side already stubbed) — needs VPN off
-2. (tmux base config DONE — full nvim<->tmux pass-through lands with #1)
-3. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
+1. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
+2. Starship prompt styling pass (format is the reference's, untuned — see TODO in `home.nix`)
+3. LazyVim customization: options/keymaps + language extras once node is sorted
 - Shell: zsh is reached by WezTerm launching a login bash that `exec`s `zsh -l` (DONE, no `chsh`;
   login shell is still `/bin/bash` by design).
 - WezTerm 20240203-110809 installed on Windows via winget; Hack Nerd Font installed per-user from
