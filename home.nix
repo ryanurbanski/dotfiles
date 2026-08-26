@@ -27,13 +27,12 @@
     syntaxHighlighting.enable = true;
   };
 
-  # Prompt theming disabled for now — the Powerlevel10k theme is too busy. Revisit
-  # and pick a cleaner theme once the rest of the environment is working. Flip
-  # enable back to true to restore.
-  programs.oh-my-posh = {
-    enable = false;
+  # Starship prompt — clean, fast, minimal (the same prompt the reference dotfiles
+  # used). The old Powerlevel10k oh-my-posh theme is kept at home/oh-my-posh/ for
+  # reference and still works in Windows PowerShell.
+  programs.starship = {
+    enable = true;
     enableZshIntegration = true;
-    settings = builtins.fromJSON (builtins.readFile ./home/oh-my-posh/Powerlevel10k_classic.omp.json);
   };
 
   # Personal identity for this machine. NOTE: this sets the *global* git identity in
