@@ -25,13 +25,15 @@ dotfiles/
   flake.nix          # wires up home-manager (Linux now; macOS/Darwin added later)
   home.nix           # packages + programs — the shared, cross-platform core
   home/
-    nvim/            # LazyVim config (live-edited via mkOutOfStoreSymlink)
-    tmux/            # tmux.conf
-    wezterm/         # wezterm.lua
-    oh-my-posh/      # Powerlevel10k_classic.omp.json
+    .config/
+      nvim/          # LazyVim config (live-edited via mkOutOfStoreSymlink) — TODO
+      tmux/          # tmux.conf
+      wezterm/       # wezterm.lua — canonical config for both Windows and macOS
+    oh-my-posh/      # Powerlevel10k_classic.omp.json (Windows PowerShell only)
   windows/
     autohotkey/      # Vim.ahk  (CapsLock->Esc, CapsLock+hjkl nav, modifier remaps)
-    vscode/          # keybindings.json
+    wezterm/         # wezterm-stub.lua -> %USERPROFILE%\.wezterm.lua
+    wslconfig.txt    # -> %USERPROFILE%\.wslconfig
   bootstrap.sh       # fresh machine: install Nix + first home-manager switch
   rebuild.sh         # daily: apply config changes (home-manager switch)
 ```
@@ -40,11 +42,14 @@ dotfiles/
 
 ### A. Windows host prep (skip on macOS)
 1. Install **WSL2 + Ubuntu**: `wsl --install -d Ubuntu`
-2. Install **WezTerm** (https://wezterm.org) and point `%USERPROFILE%\.wezterm.lua`
-   at `windows` → `home/wezterm/wezterm.lua`.
+2. Install **WezTerm** (https://wezterm.org), then copy `windows/wezterm/wezterm-stub.lua`
+   to `%USERPROFILE%\.wezterm.lua`. The stub finds the WSL distro and loads the real
+   config from the repo, so `home/.config/wezterm/wezterm.lua` stays the single source
+   of truth. WezTerm then opens straight into WSL running `zsh -l`.
 3. Install **AutoHotkey**, then run `windows/autohotkey/Vim.ahk` (add a shortcut to it
    in `shell:startup` to load it at login).
-4. Install the **JetBrainsMono Nerd Font** (needed for LazyVim's icons).
+4. Install the **Hack Nerd Font** *on Windows* (https://nerdfonts.com) — WezTerm renders
+   Windows-side, so a font installed only inside WSL won't be found.
 
 ### B. The Nix part (identical on WSL2 Ubuntu and macOS)
 1. **Install Determinate Nix:**
@@ -105,10 +110,10 @@ Built incrementally — this tracks what actually works right now:
 - [x] Repo migrated to native WSL filesystem (`~/.dotfiles`, mac-like)
 - [x] Starship prompt (`programs.starship`)
 - [x] `rebuild.sh` + `bootstrap.sh`
-- [ ] Default login shell → zsh (planned: WezTerm launches `zsh -l`)
-- [ ] WezTerm config (`home/wezterm/wezterm.lua`)
-- [ ] LazyVim config (`home/nvim/`)
-- [ ] tmux config (`home/tmux/tmux.conf`)
+- [x] tmux base config (`home/.config/tmux/tmux.conf`, live-symlinked)
+- [x] WezTerm installed on Windows + config (`home/.config/wezterm/wezterm.lua`) and Windows stub
+- [x] Default shell → zsh via WezTerm launching a login bash that `exec`s `zsh -l` (no `chsh` needed)
+- [ ] LazyVim config (`home/.config/nvim/`)
 - [ ] Claude Code + `AGENTS.md`
 
 ## Known gotchas (WSL2 + corporate network)

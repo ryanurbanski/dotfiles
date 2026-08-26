@@ -60,7 +60,12 @@ in
   # ── Live-symlinked configs (kunchenguid pattern) ──────────────────────────────
   # Point ~/.config/<app> straight at the repo via mkOutOfStoreSymlink: edit
   # ~/.dotfiles/home/.config/<app> directly and it's live (no rebuild for content).
-  # nvim + wezterm get added here the same way once authored.
+  # nvim gets added here the same way once authored.
   home.file.".config/tmux".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/tmux";
+  # WezTerm runs Windows-side under WSL2 and loads this via windows/wezterm/wezterm-stub.lua,
+  # so this link is unused here today — it's what macOS will read, and it keeps the
+  # canonical config in one place.
+  home.file.".config/wezterm".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/wezterm";
 }

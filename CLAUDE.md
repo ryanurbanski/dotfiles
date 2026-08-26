@@ -7,7 +7,8 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
 - **Repo:** private `ryanurbanski/dotfiles` (personal GitHub). Lives **natively** at `~/.dotfiles`
   in WSL2 (real dir, mac-like) — NOT on the Windows drive. GitHub is the source of truth/backup.
 - **Stack:** Nix (Determinate) + home-manager → zsh + **Starship** prompt, core CLI tools
-  (neovim 0.12, tmux, ripgrep, fd, fzf, jq, lazygit, gh, claude-code). tmux config done (live-symlinked); WezTerm + LazyVim configs still TODO.
+  (neovim 0.12, tmux, ripgrep, fd, fzf, jq, lazygit, gh, claude-code). tmux + WezTerm configs done
+  (live-symlinked); LazyVim config still TODO.
   Flake sets `config.allowUnfree = true` (for claude-code).
 
 ## How to work in this repo
@@ -27,18 +28,39 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
 ```
 ~/.dotfiles/
   flake.nix  home.nix  flake.lock  rebuild.sh  bootstrap.sh
-  home/.config/tmux/tmux.conf   (done — live-symlinked via mkOutOfStoreSymlink)
-  home/.config/nvim/ (LazyVim — TODO)   home/.config/wezterm/ (TODO)
+  home/.config/tmux/tmux.conf      (done — live-symlinked via mkOutOfStoreSymlink)
+  home/.config/wezterm/wezterm.lua (done — canonical, cross-platform; branches on wezterm.target_triple)
+  home/.config/nvim/ (LazyVim — TODO)
   home/oh-my-posh/  (old Powerlevel10k theme, kept for Windows PowerShell; not WSL-linked)
-  windows/autohotkey/Vim.ahk  windows/wslconfig.txt
+  windows/autohotkey/Vim.ahk  windows/wslconfig.txt  windows/wezterm/wezterm-stub.lua
 ```
 
+## WezTerm on WSL2 (important)
+WezTerm is a **Windows** app here, so it reads config from the Windows home dir, not WSL.
+`windows/wezterm/wezterm-stub.lua` → `%USERPROFILE%\.wezterm.lua` discovers the distro via
+`wezterm.default_wsl_domains()` and `dofile`s the repo config over `\\wsl.localhost`, keeping
+one source of truth. Consequences: the font must be installed **on Windows** (Hack Nerd Font),
+and hot-reload may not fire across the share — use Ctrl+Shift+R. The `~/.config/wezterm`
+symlink in `home.nix` is unused on WSL; it's what macOS will read.
+
+**Nix-profile binaries need a login shell.** WSL execs `default_prog` through a *non-login*
+`bash -c`, so `/etc/profile.d/nix.sh` hasn't run and nothing in `~/.nix-profile/bin` is on
+PATH — a bare `zsh` dies with exit 127. Hence `default_prog = { "bash", "-lc", "exec zsh -l" }`.
+Same trap applies to anything else launching nix binaries non-interactively (tmux
+`default-command`, nvim jobs, cron, Windows shortcuts): go through a login shell or use an
+absolute `~/.nix-profile/bin/` path. Verify with `env -i HOME=$HOME bash -lc 'command -v <bin>'`
+(keep HOME — clearing it breaks profile sourcing and gives a false negative).
+
 ## TODO (rough order)
-1. Default shell → zsh (plan: WezTerm launches `zsh -l`, avoids fiddly `chsh` with nix shells)
-2. WezTerm install + config (`home/.config/wezterm/wezterm.lua`) — Windows-side app; make it launch `zsh -l`
-3. LazyVim config (`home/.config/nvim/`) + vim-tmux-navigator nvim side (tmux side already stubbed) — needs VPN off
-4. (tmux base config DONE — full nvim<->tmux pass-through lands with #3)
-5. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
+1. LazyVim config (`home/.config/nvim/`) + vim-tmux-navigator nvim side (tmux side already stubbed) — needs VPN off
+2. (tmux base config DONE — full nvim<->tmux pass-through lands with #1)
+3. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
+- Shell: zsh is reached by WezTerm launching a login bash that `exec`s `zsh -l` (DONE, no `chsh`;
+  login shell is still `/bin/bash` by design).
+- WezTerm 20240203-110809 installed on Windows via winget; Hack Nerd Font installed per-user from
+  the ryanoasis GitHub release (winget has no Hack package). Config parse, WSL-domain discovery,
+  `dofile` over the share, and font/glyph resolution all verified. Only the rendered window is
+  unverified (needs an interactive desktop).
 
 ## Conventions
 - Keep `home.nix` cross-platform; macOS specifics go in a future `darwinConfigurations` block in `flake.nix`.
