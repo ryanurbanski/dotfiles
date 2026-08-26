@@ -20,6 +20,7 @@
     jq
     lazygit
     gh # GitHub CLI — also configures the git credential helper for push/pull
+    claude-code # Claude Code CLI (unfree — needs allowUnfree in flake.nix)
   ];
 
   programs.zsh = {

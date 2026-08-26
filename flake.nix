@@ -12,7 +12,10 @@
   outputs = { nixpkgs, home-manager, ... }:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true; # claude-code is unfree
+      };
     in
     {
       # WSL2 / Linux — active now.
