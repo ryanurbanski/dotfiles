@@ -13,7 +13,7 @@ machine is reproducible instead of a pile of manual steps.
 | Package manager | Nix (Determinate installer) + home-manager |
 | Terminal | WezTerm (one Lua config, Windows + macOS) |
 | Shell | zsh (autosuggestions + syntax highlighting) |
-| Prompt | Oh My Posh (Powerlevel10k theme — same file in PowerShell and WSL2) |
+| Prompt | Starship (clean & minimal; old Powerlevel10k oh-my-posh theme kept for PowerShell) |
 | Editor | LazyVim (Neovim distro) |
 | Multiplexer | tmux + vim-tmux-navigator (Ctrl+h/j/k/l across panes & splits) |
 | Windows extras | AutoHotkey vim bindings, VSCode keybindings |
@@ -51,18 +51,20 @@ dotfiles/
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
    ```
-2. **Clone this repo** and symlink it to a stable path:
+2. **Clone this repo** to `~/.dotfiles` (native filesystem — same path on WSL2 and macOS):
    ```bash
-   git clone https://github.com/ryanurbanski/dotfiles.git ~/dotfiles-src
-   ln -sfn ~/dotfiles-src ~/.dotfiles
+   git clone https://github.com/ryanurbanski/dotfiles.git ~/.dotfiles
    ```
-   > On this Windows machine the repo lives in OneDrive at
-   > `…/ryan/dotfiles`, and `~/.dotfiles` in WSL2 is symlinked to it via `/mnt/c/…`.
+   > The repo lives natively in the Linux/macOS home dir (mac-like layout), **not**
+   > on the Windows drive — this avoids the `/mnt/c` git/Nix friction. GitHub is the
+   > backup/source of truth. Windows-side files (`windows/…`) are reached from
+   > Windows via `\\wsl.localhost\Ubuntu\home\<user>\.dotfiles\windows\…` when needed.
 3. **Apply the environment:**
    ```bash
-   nix run home-manager -- switch --flake ~/.dotfiles
+   nix run home-manager/master -- switch --flake ~/.dotfiles#urbanskr -b backup
    ```
-   `bootstrap.sh` wraps steps 1 and 3 for a one-shot setup.
+   `bootstrap.sh` wraps steps 1 and 3 for a one-shot setup; after that use
+   `./rebuild.sh` for subsequent changes.
 
 ### C. Authenticate the tools
 ```bash
@@ -75,7 +77,7 @@ ssh-keygen -t ed25519 -C "you@example.com"   # then add ~/.ssh/id_ed25519.pub to
 
 Edit configs in this repo, then:
 ```bash
-./rebuild.sh           # = home-manager switch --flake ~/.dotfiles
+./rebuild.sh           # = home-manager switch --flake ~/.dotfiles#urbanskr -b backup
 ```
 **Neovim/LazyVim config is the exception** — it's symlinked live via
 `mkOutOfStoreSymlink`, so edits under `home/nvim/` take effect immediately with **no
@@ -97,15 +99,16 @@ Built incrementally — this tracks what actually works right now:
 
 - [x] Repo created (private), personal git identity
 - [x] Windows AutoHotkey vim bindings (`windows/autohotkey/Vim.ahk`)
-- [x] Oh My Posh Powerlevel10k theme (`home/oh-my-posh/`)
 - [x] `flake.nix` + `home.nix` (+ `flake.lock` pinned)
 - [x] Determinate Nix + home-manager installed and switching cleanly in WSL2
 - [x] WSL2 mirrored networking (restores IPv6 with VPN on; IPv4/GitHub still needs VPN off — see gotchas)
-- [ ] Default login shell → zsh (`chsh`)
+- [x] Repo migrated to native WSL filesystem (`~/.dotfiles`, mac-like)
+- [x] Starship prompt (`programs.starship`)
+- [x] `rebuild.sh` + `bootstrap.sh`
+- [ ] Default login shell → zsh (planned: WezTerm launches `zsh -l`)
 - [ ] WezTerm config (`home/wezterm/wezterm.lua`)
 - [ ] LazyVim config (`home/nvim/`)
 - [ ] tmux config (`home/tmux/tmux.conf`)
-- [ ] `bootstrap.sh` + `rebuild.sh`
 - [ ] Claude Code + `AGENTS.md`
 
 ## Known gotchas (WSL2 + corporate network)
@@ -127,13 +130,11 @@ Two things bit us during setup — a fresh machine will hit them too:
    switches, `git push/pull`, LazyVim plugin installs — then back on for normal
    work. None of the day-to-day editing needs the network. (Also a copy of the
    `.wslconfig` lives at `windows/wslconfig.txt`.)
-2. **Git "dubious ownership" on `/mnt/c`.** The repo lives on Windows drvfs, so
-   libgit2 refuses to read the flake. Before the first `home-manager switch` on a
-   new machine, run:
-   ```bash
-   git config --global --add safe.directory '*'
-   ```
-   (`home.nix` also bakes this into the managed git config for subsequent runs.)
+2. **Git "dubious ownership" if a repo is on `/mnt/c`.** We originally kept this repo
+   on the Windows drive and libgit2 refused to read the flake. Fixed by moving it to
+   the **native** WSL filesystem (`~/.dotfiles`) — the recommended layout. If you ever
+   put a git repo under `/mnt/c`, run `git config --global --add safe.directory '*'`
+   (also baked into `home.nix`).
 
 ## Security notes
 
