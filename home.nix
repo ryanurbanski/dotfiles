@@ -19,6 +19,7 @@
     fzf
     jq
     lazygit
+    gh # GitHub CLI — also configures the git credential helper for push/pull
   ];
 
   programs.zsh = {
