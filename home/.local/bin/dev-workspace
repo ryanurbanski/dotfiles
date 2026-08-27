@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Build the tmux dev workspace: one window per repo, driven by config files.
+#
+#   dev-workspace                 build/attach all configured workspaces
+#   dev-workspace <name> [...]    only these, in the order given
+#   dev-workspace --list          show available workspaces
+#   dev-workspace --help
+#
+# Windows are created in order, so tmux's default prefix+N bindings select them:
+# <leader>1 = first workspace, <leader>2 = second, and so on. No tmux config needed.
+#
+# Each workspace is a left column of stacked panes plus a right column of stacked panes.
+# Geometry can come from percentages (adapt to any window size) or from an exact layout string
+# captured with `tmux-snap` (pixel-exact for the size it was captured at).
+#
+# PANE BUILD ORDER is: editor, then all RIGHT panes, then the remaining LEFT panes. This is
+# load-bearing: a tmux layout string assigns geometry by pane order, so reordering the config
+# silently scrambles a saved layout. The pane count is checked before a layout is applied.
+
+set -uo pipefail
+
+SESSION="dev"
+CONF_DIR="$HOME/.dotfiles/home/.config/tmux/workspaces"
+LAYOUT_DIR="$HOME/.dotfiles/home/.config/tmux/layouts"
+DEFAULT_ORDER=(peoplecard maximus-nexis)
+
+die() { echo "dev-workspace: $*" >&2; exit 1; }
+
+case "${1:-}" in
+  -h|--help)
+    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --list)
+    for f in "$CONF_DIR"/*.conf; do
+      [ -e "$f" ] || continue
+      b=${f##*/}; b=${b%.conf}
+      # Textual $HOME substitution: --list must not source the config (side effects).
+      root=$(grep -m1 '^WS_ROOT=' "$f" | cut -d'"' -f2); root=${root//\$HOME/$HOME}
+      lay=$(grep -m1 '^WS_LAYOUT=' "$f" | cut -d'"' -f2)
+      saved=""; [ -r "$LAYOUT_DIR/$lay.layout" ] && saved=" [saved layout]"
+      printf '  %-16s %s%s\n' "$b" "${root/#$HOME/~}" "$saved"
+    done
+    exit 0 ;;
+esac
+
+# Resolve a pane's directory spec against the workspace root.
+resolve_dir() {
+  local spec="$1" root="$2"
+  case "$spec" in
+    .)    printf '%s\n' "$root" ;;
+    /*)   printf '%s\n' "$spec" ;;
+    "~"*) printf '%s\n' "${spec/#\~/$HOME}" ;;
+    *)    printf '%s\n' "$root/$spec" ;;
+  esac
+}
+
+build_window() {
+  local name="$1" first="$2"
+  local conf="$CONF_DIR/$name.conf"
+  [ -r "$conf" ] || die "no config for '$name' (looked in $CONF_DIR)"
+
+  # Reset so a missing key in one config cannot leak from the previous one.
+  WS_NAME="" WS_ROOT="" WS_EDITOR_FILE="" WS_LAYOUT="" WS_RIGHT_WIDTH="30%"
+  WS_ENV=() WS_LEFT_PANES=() WS_RIGHT_PANES=()
+  # shellcheck disable=SC1090
+  source "$conf"
+
+  [ -n "$WS_ROOT" ] || die "$name: WS_ROOT not set"
+  if [ ! -d "$WS_ROOT" ]; then
+    echo "dev-workspace: skipping '$name' — $WS_ROOT does not exist" >&2
+    return 0
+  fi
+
+  # First workspace creates the session; later ones add a window.
+  local editor
+  if [ "$first" = 1 ]; then
+    tmux new-session -d -s "$SESSION" -n "$WS_NAME" -c "$WS_ROOT" || die "could not create session"
+    editor=$(tmux list-panes -t "$SESSION:$WS_NAME" -F '#{pane_id}' | head -1)
+  else
+    editor=$(tmux new-window -d -t "$SESSION" -n "$WS_NAME" -c "$WS_ROOT" -P -F '#{pane_id}') \
+      || die "could not create window for $name"
+  fi
+
+  local e
+  for e in "${WS_ENV[@]:-}"; do
+    [ -n "$e" ] || continue
+    tmux set-environment -t "$SESSION" "${e%%=*}" "${e#*=}"
+  done
+
+  tmux select-pane -t "$editor" -T "editor"
+
+  # --- right column, top to bottom -----------------------------------------------------
+  local spec title dir cmd size d prev="" newp
+  local -a created=("$editor")
+  local i=0
+  for spec in "${WS_RIGHT_PANES[@]:-}"; do
+    [ -n "$spec" ] || continue
+    IFS='|' read -r title dir cmd size <<<"$spec"
+    d=$(resolve_dir "$dir" "$WS_ROOT")
+    if [ "$i" -eq 0 ]; then
+      newp=$(tmux split-window -h -l "$WS_RIGHT_WIDTH" -t "$editor" -c "$d" -P -F '#{pane_id}')
+    else
+      newp=$(tmux split-window -v -l "${size:-50%}" -t "$prev" -c "$d" -P -F '#{pane_id}')
+    fi
+    tmux select-pane -t "$newp" -T "$title"
+    [ -n "$cmd" ] && tmux send-keys -t "$newp" "$cmd"
+    created+=("$newp"); prev="$newp"; i=$((i+1))
+  done
+
+  # --- remaining left panes, stacked under the editor ----------------------------------
+  prev="$editor"
+  for spec in "${WS_LEFT_PANES[@]:-}"; do
+    [ -n "$spec" ] || continue
+    IFS='|' read -r title dir cmd size <<<"$spec"
+    d=$(resolve_dir "$dir" "$WS_ROOT")
+    newp=$(tmux split-window -v -l "${size:-30%}" -t "$prev" -c "$d" -P -F '#{pane_id}')
+    tmux select-pane -t "$newp" -T "$title"
+    [ -n "$cmd" ] && tmux send-keys -t "$newp" "$cmd"
+    created+=("$newp"); prev="$newp"
+  done
+
+  # --- exact layout, if one was captured ----------------------------------------------
+  local lf="$LAYOUT_DIR/${WS_LAYOUT:-$name}.layout"
+  if [ -n "${WS_LAYOUT:-}" ] && [ -r "$lf" ]; then
+    local want have
+    want=$(grep -oE '[0-9]+x[0-9]+,[0-9]+,[0-9]+,[0-9]+' "$lf" | wc -l)
+    have=${#created[@]}
+    if [ "$want" -ne "$have" ]; then
+      echo "dev-workspace: $name — layout has $want panes but built $have; keeping percentages" >&2
+    elif ! tmux select-layout -t "$SESSION:$WS_NAME" "$(cat "$lf")" 2>/dev/null; then
+      echo "dev-workspace: $name — tmux rejected $lf; keeping percentages" >&2
+    fi
+  fi
+
+  # Editor last, so nvim sizes itself to the final geometry.
+  if [ -n "$WS_EDITOR_FILE" ] && [ -e "$WS_ROOT/$WS_EDITOR_FILE" ]; then
+    tmux send-keys -t "$editor" "nvim '$WS_EDITOR_FILE'" C-m
+  elif [ -n "$WS_EDITOR_FILE" ]; then
+    echo "dev-workspace: $name — editor file not found, opening the tree instead" >&2
+    tmux send-keys -t "$editor" "nvim ." C-m
+  fi
+  tmux select-pane -t "$editor"
+}
+
+if tmux has-session -t "$SESSION" 2>/dev/null; then
+  exec tmux attach -t "$SESSION"
+fi
+
+order=("$@"); [ $# -eq 0 ] && order=("${DEFAULT_ORDER[@]}")
+first=1
+for ws in "${order[@]}"; do
+  build_window "$ws" "$first"
+  first=0
+done
+
+tmux select-window -t "$SESSION:1" 2>/dev/null
+exec tmux attach -t "$SESSION"

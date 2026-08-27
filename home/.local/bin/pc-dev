@@ -1,91 +1,17 @@
 #!/usr/bin/env bash
-# pc-dev — open the PeopleCard dev workspace as a 4-pane tmux session.
+# pc-dev — the primary entry point for the dev workspace. This is the name to use.
 #
-#   ┌──────────────────────────────┬─────────────────────┐
-#   │                              │  claude @ PeopleCard│
-#   │   nvim (code file)           ├─────────────────────┤
-#   │                              │  claude @ dotfiles  │
-#   │                              │  (make changes)     │
-#   ├──────────────────────────────┼─────────────────────┤
-#   │   client   npm run start     │  claude @ dotfiles  │
-#   ├──────────────────────────────┤  (ask questions)    │
-#   │   server   dotnet run        │                     │
-#   └──────────────────────────────┴─────────────────────┘
+# Builds every configured workspace as windows in one tmux session ("dev"), reachable with
+# <leader>1, <leader>2, … :
+#     window 1  peoplecard      ~/dev/PeopleCard
+#     window 2  maximus-nexis   /mnt/c/dev/Maximus.Nexis
 #
-# Usage:  pc-dev [file-to-open]
+#   pc-dev              build/attach everything
+#   pc-dev peoplecard   build just one workspace
+#   pc-dev --list       show available workspaces
+#   pc-dev --help       full help
 #
-# The two server commands are pre-typed but NOT executed — press Enter in each pane when
-# you want them up. That keeps a stale build or missing credentials from scrolling past
-# before you've looked at it.
-
-set -euo pipefail
-
-SESSION="peoplecard"
-REPO="$HOME/dev/PeopleCard"
-DOTFILES="$HOME/.dotfiles"
-LAYOUT_FILE="$DOTFILES/home/.config/tmux/layouts/peoplecard.layout"
-DEFAULT_FILE="client/src/micro-frontends/people-profile-drawer/components/people-profile-drawer-about/people-profile-drawer-about.component.ts"
-
-# CloudKey is a Windows app and writes only to the Windows home dir; WSL has no ~/.aws.
-# Point the AWS SDK at that file rather than copying it — these are short-lived STS
-# credentials, so a copy would go stale. Re-running CloudKey on Windows is picked up here
-# with no sync step. WSL-specific, which is why it lives here and not in home.nix.
-AWS_CREDS="/mnt/c/Users/urbanskr/.aws/credentials"
-
-[ -d "$REPO" ] || { echo "pc-dev: $REPO not found" >&2; exit 1; }
-
-if tmux has-session -t "$SESSION" 2>/dev/null; then
-  exec tmux attach -t "$SESSION"
-fi
-
-FILE="${1:-$DEFAULT_FILE}"
-
-tmux new-session -d -s "$SESSION" -c "$REPO"
-tmux set-environment -t "$SESSION" AWS_SHARED_CREDENTIALS_FILE "$AWS_CREDS"
-
-# Address panes by id (%N), not index: tmux.conf sets pane-base-index 1, so index maths
-# would be off by one and silently target the wrong pane.
-editor=$(tmux list-panes -t "$SESSION" -F '#{pane_id}' | head -1)
-
-# Right column (31% of width), then split it in half for the two agent sessions.
-# Right column, then split it into three: one agent per repo/purpose. The two dotfiles
-# agents are the same directory on purpose — one is prompted to make changes, the other to
-# answer questions — so their contexts stay separate.
-agent_pc=$(tmux split-window -h -l 27% -t "$editor"   -c "$REPO"     -P -F '#{pane_id}')
-agent_edit=$(tmux split-window -v -l 69% -t "$agent_pc"  -c "$DOTFILES" -P -F '#{pane_id}')
-agent_ask=$(tmux split-window  -v -l 45% -t "$agent_edit" -c "$DOTFILES" -P -F '#{pane_id}')
-
-# Left column: carve the bottom off the editor, then halve it so client and server stack
-# full-width rather than side by side.
-client=$(tmux split-window -v -l 30% -t "$editor" -c "$REPO/client" -P -F '#{pane_id}')
-server=$(tmux split-window -v -l 52% -t "$client" \
-           -c "$REPO/server/src/PeopleCard.PeerApplication"         -P -F '#{pane_id}')
-
-# An exact layout string (from `tmux-snap`) wins over the percentages above. Percentages
-# adapt to any window size; a captured string is exact for the cell dimensions it was
-# captured at, and tmux approximates if the window differs.
-if [ -n "${PCDEV_LAYOUT:-}" ]; then
-  tmux select-layout -t "$SESSION" "$PCDEV_LAYOUT" 2>/dev/null \
-    || echo "pc-dev: PCDEV_LAYOUT rejected by tmux, keeping percentage layout" >&2
-elif [ -r "$LAYOUT_FILE" ]; then
-  tmux select-layout -t "$SESSION" "$(cat "$LAYOUT_FILE")" 2>/dev/null \
-    || echo "pc-dev: $LAYOUT_FILE rejected by tmux, keeping percentage layout" >&2
-fi
-
-tmux select-pane -t "$editor"   -T "editor"
-tmux select-pane -t "$client"   -T "client :3000"
-tmux select-pane -t "$server"   -T "server :44306"
-tmux select-pane -t "$agent_pc"   -T "claude · PeopleCard"
-tmux select-pane -t "$agent_edit" -T "claude · dotfiles (edit)"
-tmux select-pane -t "$agent_ask"  -T "claude · dotfiles (ask)"
-
-# Pre-typed, no Enter — you review before anything runs.
-tmux send-keys -t "$client"   'npm run start'
-tmux send-keys -t "$server"   'dotnet run --launch-profile SelfHost'
-tmux send-keys -t "$agent_pc"   'claude'
-tmux send-keys -t "$agent_edit" 'claude'
-tmux send-keys -t "$agent_ask"  'claude'
-tmux send-keys -t "$editor"   "nvim '$FILE'" C-m
-
-tmux select-pane -t "$editor"
-exec tmux attach -t "$SESSION"
+# The pane/geometry definitions live in home/.config/tmux/workspaces/*.conf, and the building
+# is done by dev-workspace, which pc-dev delegates to. Adding a repo is a config file, not code.
+# `dw` is an alias for dev-workspace if you ever want to call it directly.
+exec "$(dirname "$(readlink -f "$0")")/dev-workspace" "$@"

@@ -3,6 +3,20 @@
 Personal, portable dev environment (Nix + home-manager). WSL2 (Ubuntu) now, macOS later.
 This file is auto-loaded when a Claude Code session is rooted here so the context carries over.
 
+## Working style (applies to every session in this repo)
+- **Say WHERE to run a command** — the directory, and whether it is inside or outside tmux, WSL
+  or Windows. This environment has many look-alike contexts and several commands are
+  context-sensitive (`tmux-snap` needs to be inside tmux, `npm ci` needs `client/`).
+- **Verify before asserting.** Check the actual file, process, or command output on this machine
+  rather than reasoning from upstream defaults — several things here deliberately differ
+  (starship is a live TOML not Nix `settings`; tmux prefix is Ctrl+Space; nvim honours
+  `.editorconfig` so it writes CRLF in the work repos). If something cannot be verified, say so
+  instead of guessing.
+- **Don't re-derive or re-explain what is already in this file.**
+- **Be concise.** Lead with the answer, then the reasoning. Tables for anything comparative.
+- **Never commit or push without asking first.**
+- No `Co-Authored-By` trailer in commit messages.
+
 ## What this is
 - **Repo:** private `ryanurbanski/dotfiles` (personal GitHub). Lives **natively** at `~/.dotfiles`
   in WSL2 (real dir, mac-like) — NOT on the Windows drive. GitHub is the source of truth/backup.

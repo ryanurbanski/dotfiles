@@ -67,7 +67,12 @@ in
     shellAliases = {
       # Absolute path on purpose: this works even in a shell whose PATH predates
       # home.sessionPath, which is exactly the "command not found" case.
-      pcdev = "${dotfiles}/home/.local/bin/pc-dev";
+      pcdev = "${dotfiles}/home/.local/bin/pc-dev";      # kept for muscle memory
+      dw = "${dotfiles}/home/.local/bin/dev-workspace";  # the real, config-driven builder
+      # Muscle memory. Interactive shells only — scripts calling `vim` still get the real
+      # binary (or nothing), which is why EDITOR/VISUAL are set to nvim separately.
+      vim = "nvim";
+      vi = "nvim";
     };
   };
 
@@ -132,6 +137,8 @@ in
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/wsl-vpn-mtu";
   home.file.".local/bin/tmux-snap".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/tmux-snap";
+  home.file.".local/bin/dev-workspace".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/dev-workspace";
   home.file.".config/starship.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/starship.toml";
   home.file.".config/nvim".source =
