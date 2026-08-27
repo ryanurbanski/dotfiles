@@ -6,6 +6,12 @@
 secrets.*
 .env
 .envrc
+# Azure DevOps PAT lives in ~/.npmrc — in $HOME, never the repo. Belt-and-braces:
+.npmrc
+NuGet.Config
+
+# tmux-snap keeps one undo step per layout; transient, not worth tracking
+*.layout.bak
 
 # Machine/local junk
 .DS_Store

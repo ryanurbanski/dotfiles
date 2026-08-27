@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Clamp the corporate-VPN interface's MTU inside WSL2.
+#
+# WHY THIS EXISTS
+# With the VPN connected, the path to internal services silently drops packets larger than
+# ~1380 bytes, but WSL brings the VPN interface up at 1400. DNS and the TCP handshake (small
+# packets) succeed, then the TLS handshake exceeds the limit and vanishes — so apps *hang*
+# rather than fail. The tell is `ss -tnp` showing ESTABLISHED sockets with bytes stuck in
+# Send-Q. Diagnosing this from scratch costs ~20 minutes; hence this service.
+#
+# WHY NOT MSS CLAMPING
+# The usual fix is an iptables TCPMSS rule, but neither iptables nor nft is installed here.
+#
+# INTERFACE DETECTION
+# The VPN interface is identified by TWO properties together: it serves a default route AND
+# carries a /32 IPv4 address. Ordinary WSL interfaces have a /24 and a higher-metric default,
+# so they are left alone — clamping those would shrink normal internet traffic for no reason.
+# Matching on the name (eth2) would be wrong: the interface is created on VPN connect and the
+# number is not stable.
+#
+# Usage:  wsl-vpn-mtu [--watch] [--mtu N] [--dry-run]
+
+set -uo pipefail
+
+IP=/usr/sbin/ip
+TARGET_MTU=1350          # path tops out ~1380; 1350 leaves headroom
+WATCH=0
+DRY=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --watch)   WATCH=1 ;;
+    --dry-run) DRY=1 ;;
+    --mtu)     TARGET_MTU="${2:?--mtu needs a value}"; shift ;;
+    *) echo "unknown arg: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+log() { echo "wsl-vpn-mtu: $*"; }
+
+vpn_iface() {
+  local i
+  for i in $("$IP" -o link show 2>/dev/null | awk -F': ' '{print $2}' | awk '{print $1}'); do
+    [ "$i" = "lo" ] && continue
+    "$IP" route show default dev "$i" 2>/dev/null | grep -q . || continue
+    "$IP" -4 -o addr show dev "$i" 2>/dev/null | grep -qE 'inet [0-9.]+/32' || continue
+    printf '%s\n' "$i"
+    return 0
+  done
+  return 1
+}
+
+apply() {
+  local iface cur
+  iface="$(vpn_iface)" || { log "no VPN interface present (VPN down?) — nothing to do"; return 0; }
+  cur="$("$IP" -o link show "$iface" 2>/dev/null | grep -oE 'mtu [0-9]+' | awk '{print $2}')"
+  if [ -z "$cur" ]; then log "could not read MTU for $iface"; return 1; fi
+  if [ "$cur" -le "$TARGET_MTU" ]; then
+    log "$iface already at mtu $cur (<= $TARGET_MTU) — no change"
+    return 0
+  fi
+  if [ "$DRY" = 1 ]; then
+    log "DRY-RUN: would set $iface mtu $cur -> $TARGET_MTU"
+    return 0
+  fi
+  if "$IP" link set dev "$iface" mtu "$TARGET_MTU" 2>/dev/null; then
+    log "$iface mtu $cur -> $TARGET_MTU"
+  else
+    log "FAILED to set mtu on $iface (need root?)"
+    return 1
+  fi
+}
+
+apply
+
+if [ "$WATCH" = 1 ]; then
+  log "watching for link/address changes..."
+  # React to interface churn. Debounced: the VPN emits a burst of events on connect, and
+  # re-running apply per event would be noisy (it is idempotent, just chatty).
+  "$IP" monitor link address 2>/dev/null | while read -r _line; do
+    sleep 2
+    # Drain any events that queued during the sleep so one burst = one apply.
+    while read -r -t 0.1 _drain; do :; done
+    apply
+  done
+fi

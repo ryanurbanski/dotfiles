@@ -1,0 +1,34 @@
+# Clamp the corporate-VPN interface MTU inside WSL2. See the header of wsl-vpn-mtu for why.
+#
+# INSTALL (one time, needs root):
+#   sudo cp ~/.dotfiles/home/systemd/wsl-vpn-mtu.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now wsl-vpn-mtu.service
+#
+# CHECK:    systemctl status wsl-vpn-mtu       journalctl -u wsl-vpn-mtu -n 20
+# DISABLE:  sudo systemctl disable --now wsl-vpn-mtu
+#
+# ExecStart points at the repo path, not ~/.local/bin, deliberately: that symlink goes through
+# a home-manager generation in the nix store, which changes on every rebuild. The repo path is
+# stable, and the script is live-editable there.
+
+[Unit]
+Description=Clamp corporate-VPN interface MTU (WSL2)
+After=network.target
+
+[Service]
+Type=simple
+# /usr/sbin is not on root's default systemd PATH on Ubuntu, and `ip` lives there.
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/urbanskr/.dotfiles/home/.local/bin/wsl-vpn-mtu --watch
+Restart=always
+RestartSec=5
+# Root is required to change an interface MTU, but nothing else is needed.
+User=root
+AmbientCapabilities=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectHome=read-only
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

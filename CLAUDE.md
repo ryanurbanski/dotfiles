@@ -59,17 +59,109 @@ absolute `~/.nix-profile/bin/` path. Verify with `env -i HOME=$HOME bash -lc 'co
   nvim-treesitter's `main` branch, which compiles parsers via the CLI. Mason can't install
   it here (its installer wants npm or cargo, neither present), so `tree-sitter` comes from
   nix in `home.nix`, along with `gcc`/`gnumake`/`unzip`/`stylua`.
-- **No node/npm installed**, deliberately — a global nix nodejs would fight the per-project
-  versions work Angular repos pin. Mason can't install npm-based LSP servers (ts_ls, angularls,
-  eslint) until node exists; decide per-project (fnm/nvm) rather than globally.
+- **`nodejs_22` IS installed** (global, in `home.nix`) — the earlier "no node on purpose" call was
+  reversed once the work repos landed: none of them pins a version (no `.nvmrc`, no `engines`) and
+  all gate on Node >= 22, so per-project switching bought nothing. `fnm` is the escape hatch if a
+  repo ever pins differently. Mason can now install ts_ls/angularls/eslint (not yet done).
 - Headless `nvim --headless +"Lazy! sync"` aborts async Mason/treesitter work on exit. To
   install parsers non-interactively use
   `nvim --headless -c "lua require('nvim-treesitter').install({'lua'}):wait(400000)" -c qa`.
 
+## Work repos in WSL (~/dev) — hard-won gotchas
+
+Repos are cloned **natively** into `~/dev` (never built over `/mnt/c`: no inotify there, so
+dev-server watch mode never fires, and the 9p penalty is real — 22 MB of `.git` took 2 min).
+`/dev` at the filesystem root is the Linux device filesystem; `~/dev` is the `C:\dev` equivalent.
+
+**The VPN blocks package CDNs, not the feeds.** This is the big one, and it presents as an auth
+error. Azure DevOps feed *metadata* (`pkgs.dev.azure.com`) stays reachable with the VPN on, but
+tarballs come from `*.blob.core.windows.net`, which is blocked — so `npm ci` authenticates, reads
+all metadata, then dies after ~1300 `ECONNRESET`s with npm's useless "Exit handler never called!".
+`dotnet restore` fails the same way (100s timeouts). **Install with the VPN off; run with it on**
+(the API needs internal `*.route53.lexis.com`).
+- One-line VPN check: `curl -s -o /dev/null -w '%{http_code}' https://github.com`
+  → `200` = VPN off, installs will work. `000` = VPN on.
+- Toggling the VPN takes a moment to propagate into WSL. Verify before concluding anything;
+  internal DNS resolving (`getent hosts cdc1c-i-services.route53.lexis.com`) means it's still on.
+
+**VPN + MTU: the silent packet black-hole.** With the VPN on, the path to internal services
+drops packets over **1380 bytes**, but WSL sets the VPN-routed interface (`eth2`) to **1400**.
+Symptom: DNS resolves, TCP connects, then nothing — the app looks *hung*, not failed. The tell is
+`ss -tnp` showing an ESTABLISHED connection with bytes stuck in Send-Q. Fix (temporary, resets on
+WSL restart or VPN reconnect):
+```bash
+ip route get 10.148.140.117          # confirm which iface carries internal traffic (name can change)
+sudo ip link set dev eth2 mtu 1350
+```
+Probe the ceiling with `ping -c1 -M do -s <payload> <host>` (payload+28 = packet size).
+TODO: make permanent — prefer TCP MSS clamping (adapts per-route, survives interface renaming)
+over a fixed MTU, plus a preflight check in `pc-dev` that warns instead of hanging.
+
+**Private feed auth** (per `confluence.lexisnexis.dev/spaces/ds/pages/793687557`):
+- `~/.npmrc`: PAT must be **base64-encoded** in `_password` (raw is rejected), and needs entries
+  for **both** `pkgs.dev.azure.com` *and* legacy `tfs-glo-lexisadvance.pkgs.visualstudio.com` —
+  lockfiles pin `resolved` URLs to the legacy host.
+- `~/.nuget/NuGet/NuGet.Config`: source names with spaces must escape them as `_x0020_`, i.e.
+  `<Lexis_x0020_Advance_x0020_Feed>`. An unescaped name is **silently ignored** and restore keeps
+  returning 401 with no hint. Linux has no encrypted option (DPAPI is Windows-only), so
+  `ClearTextPassword` + `chmod 600` it is.
+- PAT needs **Packaging: Read**; the scope list is collapsed behind "Show all scopes" when
+  creating one. Editing an existing PAT's scopes preserves the token value — no regenerate needed.
+- Both files hold secrets, live in `$HOME` (never the repo), and are gitignored defensively.
+
+**CloudKey / AWS**: Windows-only, writes `C:\Users\urbanskr\.aws\credentials`; WSL has no
+`~/.aws`. Point at the Windows file rather than copying (temporary STS creds go stale):
+`AWS_SHARED_CREDENTIALS_FILE=/mnt/c/Users/urbanskr/.aws/credentials` — set in `pc-dev`, not
+`home.nix`, since it's WSL-specific. There is no `~/.aws/config`, so no default region is defined.
+
+**PeopleCard specifics**: the *committed* `client/package-lock.json` is out of sync with
+`package.json` (6 transitive packages missing) and `npm ci` refuses it — the lockfile that works
+is the **uncommitted** one in the Windows working tree. A fresh clone on any machine hits this.
+`npm test` uses the cmd.exe `set VAR=x&&` idiom which silently loses the variable on bash; use
+`npm run test:cli`. Client is started with `npm run start` (the team script).
+
+**Workspace**: `pc-dev` opens the 4-pane tmux layout (nvim / client / api / claude). Server
+commands are pre-typed, not executed.
+Maybe later: a shorter `home.shellAliases` entry for `pc-dev`, and a generalised version for the
+other repos (ConvoSearch / CompanyProfile / Search.Gns). Deferred — Ryan is still learning tmux
+and wants to drive it manually first.
+
+## Parked — work-repo items, to resume after the env-config pass (2026-08-27)
+
+Deliberately deferred so setup/config work comes first. Nothing here is blocking.
+
+1. **Make the MTU fix permanent.** Prefer TCP MSS clamping (adapts per-route, survives `eth2`
+   being renamed) over a fixed MTU, plus a preflight check in `pc-dev` that warns instead of
+   letting the app hang. Details in the VPN+MTU section above.
+2. **Commit the dotfiles changes.** `home.nix`, `CLAUDE.md`, `.gitignore`, `home/.local/bin/`
+   are all uncommitted by request — a clean set covering nodejs_22/dotnet-sdk_8, sessionPath,
+   the `pcdev` alias, git conditional includes, and `pc-dev`.
+3. **Secret in a tracked file** (parked by choice — long-standing).
+   `appsettings.Development.json` holds the `DefaultUser` password and *is* tracked, so it is
+   both committable by accident and destroyed by merges (which is how it was lost once already).
+   Fix when ready: `ApplicationOptions__Authentication__DefaultUser__Password` in an untracked
+   `~/.config/peoplecard.env` (mode 600), sourced by `pc-dev`. Interim guard:
+   `git update-index --skip-worktree <file>`.
+4. **WAM credentials** (Ryan's side, not infra). Local API reaches WAM fine; WAM rejects the
+   `DefaultUser` creds — "Failed to retrieve an sso token for the specified user". Suspect a
+   cert-specific service/test account, a needed domain prefix, or a locked/expired account.
+5. **Roll the pattern out** to ConvoSearch / CompanyProfile / Search.Gns. Start with Search.Gns
+   (pure JS, no .NET). Only per-repo values change; the `pc-dev` pane plumbing is generic.
+6. **Upstream bug worth reporting to the team:** the *committed* `client/package-lock.json` is out
+   of sync with `package.json`, so `npm ci` fails on any fresh clone, on any OS.
+
 ## TODO (rough order)
 1. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
 2. Starship prompt styling pass (format is the reference's, untuned — see TODO in `home.nix`)
-3. LazyVim customization: options/keymaps + language extras once node is sorted
+3. LazyVim customization: options/keymaps + LSP for Angular (node is in place; angularls may
+   need pinning for Angular 12)
+4. **nvim clipboard is not wired up** — `has('clipboard')` is 0 and `win32yank` is absent, so
+   `"+y` / `"+p` do nothing. Only terminal-level Ctrl+Shift+V works. Fix via `win32yank` in
+   `home.nix`, or point `g:clipboard` at `clip.exe`/`powershell.exe` (no extra dependency;
+   plumbing already proven by the `--from-clipboard` PAT flow).
+5. **Autosave in nvim** — Ryan comes from VSCode autosave; LazyVim sets `autowrite = true` but
+   that only fires on buffer-switching commands, never on idle or `Esc`, which has already cost
+   one lost edit. Options: `auto-save.nvim`, or an `InsertLeave`/`FocusLost` autocmd.
 - Shell: zsh is reached by WezTerm launching a login bash that `exec`s `zsh -l` (DONE, no `chsh`;
   login shell is still `/bin/bash` by design).
 - WezTerm 20240203-110809 installed on Windows via winget; Hack Nerd Font installed per-user from
@@ -83,5 +175,13 @@ absolute `~/.nix-profile/bin/` path. Verify with `env -i HOME=$HOME bash -lc 'co
 - App configs use the **kunchenguid pattern**: real files under `home/.config/<app>/`, linked live via
   `home.file.".config/<app>".source = config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/<app>"`.
   Editing those files is live (no rebuild). The `dotfiles` path var is defined in `home.nix`'s `let` block.
+- **Starship is a live TOML, not Nix settings.** `home/.config/starship.toml` (from
+  github.com/Sin-cy/dotfiles, catppuccin palette + 4 alternates) is symlinked, and
+  `programs.starship` deliberately sets no `settings` — doing both would collide, since
+  home-manager would generate the same path. Starship re-reads the file every prompt, so
+  edits need no rebuild and no reload: press Enter.
+  Gotcha: starship runs `custom` module commands via `/bin/sh`, which is **dash** on Ubuntu.
+  Upstream's `custom.giturl` uses bash-only `[[ ... =~ ... ]]`, so it needs an explicit
+  `shell = ["bash", "--noprofile", "--norc"]` or it fails silently.
 - Commit messages: concise, imperative. Push only when the VPN is off.
 - A redundant OneDrive copy may still exist at `…/ryan/dotfiles.old*` — ignore it; this repo is authoritative.

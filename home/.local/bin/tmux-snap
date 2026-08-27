@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Capture the current tmux window layout so it can be replayed exactly.
+#
+# tmux exports the whole geometry as one string (#{window_layout}); `select-layout <string>`
+# restores it byte-identically. So: drag panes around with the mouse until it looks right,
+# then snapshot — no guessing at percentages.
+#
+# Usage (run from ANY pane of the session you want to capture; cwd does not matter):
+#   tmux-snap                 print the current layout + a per-pane summary
+#   tmux-snap <name>          also save it to home/.config/tmux/layouts/<name>.layout
+#   tmux-snap --list          list saved layouts        (works outside tmux)
+#   tmux-snap --apply <name>  re-apply a saved layout to the current window
+#   tmux-snap --show <name>   print a saved layout string (works outside tmux)
+#
+# pc-dev uses layouts/peoplecard.layout automatically if present, so
+#   tmux-snap peoplecard
+# makes the current arrangement permanent.
+#
+# NOTE: deliberately no `set -e`. An earlier version saved the file *after* printing a summary
+# table, so any cosmetic failure aborted the run before the save. Capture-and-save now happens
+# first, and the display cannot affect it.
+
+set -uo pipefail
+
+DIR="$HOME/.dotfiles/home/.config/tmux/layouts"
+mkdir -p "$DIR" || { echo "tmux-snap: cannot create $DIR" >&2; exit 1; }
+
+# --- subcommands that do not need a live session -------------------------------------------
+case "${1:-}" in
+  -h|--help|help)
+    cat <<'HELP'
+tmux-snap — capture and replay exact tmux window layouts
+
+  Run from ANY pane of the session you want to capture. The current directory does not
+  matter. --list, --show and --help work outside tmux too.
+
+USAGE
+  tmux-snap                  print the current layout + a per-pane table
+  tmux-snap <name>           ALSO save it as layouts/<name>.layout
+  tmux-snap --list           list saved layouts
+  tmux-snap --show <name>    print a saved layout string
+  tmux-snap --apply <name>   re-apply a saved layout to the current window
+  tmux-snap --help           this text
+
+SAVING OVER AN EXISTING LAYOUT
+  Re-running `tmux-snap <name>` OVERWRITES that layout. The previous version is kept as
+  layouts/<name>.layout.bak, so exactly one undo step is available:
+      tmux-snap --apply <name>            # the new one
+      cp layouts/<name>.layout.bak layouts/<name>.layout   # revert to the previous
+
+HOW IT RELATES TO pc-dev
+  pc-dev builds its panes from percentages, then — if layouts/peoplecard.layout exists —
+  applies that string for exact geometry. So:
+      1. run pcdev, drag the pane borders with the mouse
+      2. tmux-snap peoplecard
+  and every later pcdev reproduces it. Delete the file to go back to percentages.
+
+CAVEAT
+  A layout string encodes CHARACTER-CELL sizes for the window it was captured at (yours is
+  211x52). tmux approximates if the window is a different size, so if you resize WezTerm
+  often the percentages may serve you better.
+
+  Layouts are geometry only — which command runs in which pane stays defined in pc-dev.
+
+FILES
+  ~/.dotfiles/home/.config/tmux/layouts/
+HELP
+    exit 0 ;;
+  --list)
+    n=0
+    for f in "$DIR"/*.layout; do  # *.layout only, so .bak files are not listed
+      [ -e "$f" ] || continue
+      b=${f##*/}; printf '  %-20s %s\n' "${b%.layout}" "$(wc -c <"$f" | tr -d ' ') bytes"
+      n=$((n+1))
+    done
+    [ "$n" -eq 0 ] && echo "  (none saved)"
+    exit 0 ;;
+  --show)
+    f="$DIR/${2:?--show needs a name}.layout"
+    [ -r "$f" ] || { echo "no such layout: $2" >&2; exit 1; }
+    cat "$f"; echo; exit 0 ;;
+esac
+
+# --- everything below needs a tmux session -------------------------------------------------
+if ! tmux display-message -p '#{window_layout}' >/dev/null 2>&1; then
+  echo "tmux-snap: no reachable tmux session." >&2
+  echo "  Run this from inside a tmux pane (any pane of the session you want to capture)." >&2
+  exit 1
+fi
+
+if [ "${1:-}" = "--apply" ]; then
+  name="${2:?--apply needs a layout name}"
+  f="$DIR/$name.layout"
+  [ -r "$f" ] || { echo "no such layout: $name" >&2; exit 1; }
+  if tmux select-layout "$(cat "$f")"; then echo "applied: $name"; else
+    echo "tmux rejected that layout string" >&2; exit 1; fi
+  exit 0
+fi
+
+LAYOUT=$(tmux display-message -p '#{window_layout}')
+[ -n "$LAYOUT" ] || { echo "tmux-snap: got an empty layout string" >&2; exit 1; }
+
+# SAVE FIRST — before any formatting that could fail.
+if [ -n "${1:-}" ]; then
+  # Overwriting is intentional (re-snapping is the normal workflow) but keep one undo step.
+  if [ -f "$DIR/$1.layout" ]; then
+    cp -p "$DIR/$1.layout" "$DIR/$1.layout.bak"
+    echo "note: overwrote existing '$1' (previous kept as $1.layout.bak)"
+  fi
+  if printf '%s' "$LAYOUT" > "$DIR/$1.layout"; then
+    echo "saved -> $DIR/$1.layout"
+    if [ "$1" = "peoplecard" ]; then
+      echo "  pc-dev will use this automatically from now on."
+    fi
+  else
+    echo "tmux-snap: FAILED to write $DIR/$1.layout" >&2
+    exit 1
+  fi
+fi
+
+echo "window: $(tmux display-message -p '#{window_width}x#{window_height}')"
+echo
+printf '  %-22s %-16s %s\n' "TITLE" "GEOMETRY" "PATH"
+tmux list-panes -F '#{pane_title}|#{pane_width}x#{pane_height}+#{pane_left},#{pane_top}|#{pane_current_path}' \
+| while IFS='|' read -r t g pth; do
+    printf '  %-22s %-16s %s\n' "${t:--}" "$g" "${pth/#$HOME/~}"
+  done
+echo
+echo "layout string:"
+echo "  $LAYOUT"
+exit 0

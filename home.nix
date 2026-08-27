@@ -40,14 +40,35 @@ in
     # is present; nix is the more reliable source anyway.
     tree-sitter
     stylua # Lua formatter — the starter ships a stylua.toml expecting it
+
+    # Work toolchain (the FeaturePeer/Search repos in ~/dev). Global nodejs_22 rather than
+    # fnm: none of those repos pins a version (no .nvmrc, no `engines`) and all gate on
+    # Node >= 22, so per-project switching buys nothing. fnm is the escape hatch if that
+    # changes. dotnet-sdk_8 covers the `8.0.0` global.json pins, and the stricter 8.0.302
+    # one in Gns.Search.
+    nodejs_22
+    dotnet-sdk_8
   ];
 
-  home.sessionVariables.EDITOR = "nvim";
+  home.sessionVariables = {
+    EDITOR = "nvim";
+    DOTNET_CLI_TELEMETRY_OPTOUT = "1";
+  };
+
+  # home-manager does NOT put ~/.local/bin on PATH by default. Easy to be fooled here:
+  # WSL's PATH interop drags in the *Windows* /mnt/c/users/urbanskr/.local/bin, so a naive
+  # `echo $PATH | grep .local/bin` matches and looks fine while the Linux one is absent.
+  home.sessionPath = [ "$HOME/.local/bin" ];
 
   programs.zsh = {
     enable = true;
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
+    shellAliases = {
+      # Absolute path on purpose: this works even in a shell whose PATH predates
+      # home.sessionPath, which is exactly the "command not found" case.
+      pcdev = "${dotfiles}/home/.local/bin/pc-dev";
+    };
   };
 
   # Starship prompt — clean, fast, minimal (the same prompt the reference dotfiles
@@ -56,23 +77,10 @@ in
   programs.starship = {
     enable = true;
     enableZshIntegration = true;
-    # Explicit format, matching the reference dotfiles. Listing the modules by name is
-    # what keeps the prompt quiet: Starship's default format appends every toolchain it
-    # detects (`via 🌙` in a Lua dir, `via  ` in a Node one), and omitting them here
-    # suppresses that. Add a module back by name if you ever want it.
-    # TODO: revisit the styling — this is the reference's layout, not yet tuned.
-    settings = {
-      add_newline = false;
-      format = "$directory$git_branch$git_status$line_break$character";
-      # Right-aligned, so timings sit out of the way of the path and git state. Lands on
-      # the input line (the ❯ row) — Starship anchors the right prompt to where you type.
-      right_format = "$cmd_duration";
-      character = {
-        success_symbol = "[❯](purple)";
-        error_symbol = "[❯](red)";
-      };
-      cmd_duration.format = "[$duration]($style) "; # trailing space = margin from the edge
-    };
+    # No `settings` here on purpose. The config is a real TOML file, live-symlinked below
+    # (kunchenguid pattern) so it can be edited and re-read without a home-manager rebuild.
+    # Setting `settings` as well would make home-manager generate ~/.config/starship.toml
+    # and collide with that symlink.
   };
 
   # Personal identity for this machine. NOTE: this sets the *global* git identity in
@@ -87,11 +95,45 @@ in
       # /mnt/c. Harmless now that the repo is on the native WSL filesystem.
       safe.directory = "*";
     };
+
+    # Work repos must NOT be authored with the personal noreply address. Conditional
+    # includes keep the global identity personal while overriding per-directory.
+    # NOTE: gitdir: patterns need the trailing slash to match a directory subtree.
+    includes = [
+      {
+        # Native clones of work repos.
+        condition = "gitdir:~/dev/";
+        contents = {
+          user.email = "urbanskr@legal.regn.net";
+          # These repos declare end_of_line=crlf in .editorconfig but store LF, matching
+          # Git-for-Windows' system-level autocrlf=true. WSL git has no such default, so
+          # without this every editor save shows the whole file as changed.
+          core.autocrlf = "input";
+        };
+      }
+      {
+        # Windows-side clones, if edited directly over /mnt/c.
+        condition = "gitdir:/mnt/c/";
+        contents = {
+          user.email = "urbanskr@legal.regn.net";
+          core.autocrlf = true;
+        };
+      }
+    ];
   };
 
   # ── Live-symlinked configs (kunchenguid pattern) ──────────────────────────────
   # Point ~/.config/<app> straight at the repo via mkOutOfStoreSymlink: edit
   # ~/.dotfiles/home/.config/<app> directly and it's live (no rebuild for content).
+  # Workspace launcher (~/.local/bin is already on PATH via home-manager).
+  home.file.".local/bin/pc-dev".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/pc-dev";
+  home.file.".local/bin/wsl-vpn-mtu".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/wsl-vpn-mtu";
+  home.file.".local/bin/tmux-snap".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/tmux-snap";
+  home.file.".config/starship.toml".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/starship.toml";
   home.file.".config/nvim".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/nvim";
   home.file.".config/tmux".source =
