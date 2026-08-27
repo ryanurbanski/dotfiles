@@ -212,53 +212,53 @@ An earlier version of this note blamed CoreFx version skew (PeopleCard emits wit
 hypothesis and it was **wrong** — the same package versions work when the order is right. Noted
 only so it is not re-derived.
 
-## Parked — work-repo items, to resume after the env-config pass (2026-08-27)
+## Next up (2026-08-27 — reprioritised after the appshell cycle worked end to end)
 
-Deliberately deferred so setup/config work comes first. Nothing here is blocking.
+Nothing here is blocking. Roughly in order of daily value.
 
-1. **Make the MTU fix permanent.** Prefer TCP MSS clamping (adapts per-route, survives `eth2`
-   being renamed) over a fixed MTU, plus a preflight check in `pc-dev` that warns instead of
-   letting the app hang. Details in the VPN+MTU section above.
-2. **Commit the dotfiles changes.** `home.nix`, `CLAUDE.md`, `.gitignore`, `home/.local/bin/`
-   are all uncommitted by request — a clean set covering nodejs_22/dotnet-sdk_8, sessionPath,
-   the `pcdev` alias, git conditional includes, and `pc-dev`.
-3. **Secret in a tracked file** (parked by choice — long-standing).
-   `appsettings.Development.json` holds the `DefaultUser` password and *is* tracked, so it is
-   both committable by accident and destroyed by merges (which is how it was lost once already).
-   Fix when ready: `ApplicationOptions__Authentication__DefaultUser__Password` in an untracked
-   `~/.config/peoplecard.env` (mode 600), sourced by `pc-dev`. Interim guard:
+1. **nvim clipboard is not wired up.** `has('clipboard')` is 0 and `win32yank` is absent, so
+   `"+y` / `"+p` do nothing — only terminal-level `Ctrl+Shift+V` works. Fix via `win32yank` in
+   `home.nix`, or point `g:clipboard` at `clip.exe`/`powershell.exe` (no extra dependency; the
+   plumbing is already proven by the `--from-clipboard` PAT flow).
+2. **Autosave in nvim.** Coming from VSCode autosave, and this has already cost two lost edits
+   (a password and a tmux prefix change). LazyVim sets `autowrite = true`, but that only fires on
+   buffer-switching commands — never on idle or `Esc`, which is misleading. Options:
+   `auto-save.nvim`, or an `InsertLeave`/`FocusLost` autocmd (~6 lines, no plugin).
+3. **Roll the workspace out** to ConvoSearch / CompanyProfile / Search.Gns. Mechanical now: a
+   `workspaces/*.conf` each (~10 lines) plus a name in `DEFAULT_ORDER`. Start with **Search.Gns**
+   (pure JS/TS, no .NET). Clone natively — see the MSBuild-intermediates trap above.
+4. **Secret in a tracked file** (parked by choice — long-standing).
+   `FeaturePeer.PeopleCard/server/src/PeopleCard.PeerApplication/appsettings.Development.json`
+   holds the `DefaultUser` password and *is* tracked, so it is both committable by accident and
+   destroyed by merges — which has already happened once. Fix when ready:
+   `ApplicationOptions__Authentication__DefaultUser__Password` in an untracked
+   `~/.config/peoplecard.env` (mode 600) sourced by `pc-dev`. Interim guard:
    `git update-index --skip-worktree <file>`.
-4. **WAM credentials** (Ryan's side, not infra). Local API reaches WAM fine; WAM rejects the
-   `DefaultUser` creds — "Failed to retrieve an sso token for the specified user". Suspect a
-   cert-specific service/test account, a needed domain prefix, or a locked/expired account.
-5. **Roll the pattern out** to ConvoSearch / CompanyProfile / Search.Gns. Start with Search.Gns
-   (pure JS, no .NET). Only per-repo values change; the `pc-dev` pane plumbing is generic.
-6. **README.md has drifted** and one line is actively wrong: it still says node/npm was "left
-   out on purpose" (nodejs_22 is installed), the repo-layout tree predates
-   starship.toml/layouts/workspaces/.local/bin/systemd, "Daily use" claims nvim is the *only*
-   live-symlinked config, and the gotchas section still asserts the VPN blocks IPv4 as fact
-   rather than suspected-MTU. Worth a pass before anyone else reads it.
-7. **Upstream bug worth reporting to the team:** the *committed* `client/package-lock.json` is out
-   of sync with `package.json`, so `npm ci` fails on any fresh clone, on any OS.
+5. **README.md has drifted**, and one line is actively wrong: it still claims node/npm was "left
+   out on purpose" (nodejs_22 is installed). The repo-layout tree predates
+   starship.toml/layouts/workspaces/.local/bin/systemd; "Daily use" claims nvim is the only
+   live-symlinked config; the gotchas section still asserts the VPN blocks IPv4 as fact rather
+   than suspected-MTU. Worth a pass before anyone else reads it.
+6. **Starship styling pass** — the format is the reference's, untuned. See the TODO in `home.nix`.
+   Five palettes ship in `starship.toml`; `tokyonight_night` would sit better with the
+   rose-pine-moon WezTerm theme than catppuccin does.
+7. **LazyVim customization** — `lua/config/*.lua` are still untouched defaults. Angular LSP is now
+   possible (node is installed); `angularls` may need pinning for Angular 12.
+8. **`AGENTS.md`**; `~/OneDrive` convenience symlink. (`~/dev` exists; Claude Code CLI installed.)
+9. **Push to ln-internal from WSL** needs work-GitHub credentials. Identity is already correct
+   per-directory via the git conditional includes — this is only about *credentials*. Committing
+   needs none. SSH host aliases are the clean answer; `gh auth switch` is global, so not automatic.
+10. **Report upstream:** the *committed* `client/package-lock.json` in PeopleCard is out of sync
+    with `package.json`, so `npm ci` fails on any fresh clone on any OS. The working lockfile is
+    uncommitted in the Windows tree.
 
-## TODO (rough order)
-1. `AGENTS.md`; `~/dev` + `~/OneDrive` convenience symlinks  (Claude Code CLI itself: installed ✓)
-2. Starship prompt styling pass (format is the reference's, untuned — see TODO in `home.nix`)
-3. LazyVim customization: options/keymaps + LSP for Angular (node is in place; angularls may
-   need pinning for Angular 12)
-4. **nvim clipboard is not wired up** — `has('clipboard')` is 0 and `win32yank` is absent, so
-   `"+y` / `"+p` do nothing. Only terminal-level Ctrl+Shift+V works. Fix via `win32yank` in
-   `home.nix`, or point `g:clipboard` at `clip.exe`/`powershell.exe` (no extra dependency;
-   plumbing already proven by the `--from-clipboard` PAT flow).
-5. **Autosave in nvim** — Ryan comes from VSCode autosave; LazyVim sets `autowrite = true` but
-   that only fires on buffer-switching commands, never on idle or `Esc`, which has already cost
-   one lost edit. Options: `auto-save.nvim`, or an `InsertLeave`/`FocusLost` autocmd.
-- Shell: zsh is reached by WezTerm launching a login bash that `exec`s `zsh -l` (DONE, no `chsh`;
+### Status facts worth keeping
+- Shell: zsh is reached by WezTerm launching a login bash that `exec`s `zsh -l` (no `chsh`;
   login shell is still `/bin/bash` by design).
 - WezTerm 20240203-110809 installed on Windows via winget; Hack Nerd Font installed per-user from
-  the ryanoasis GitHub release (winget has no Hack package). Config parse, WSL-domain discovery,
-  `dofile` over the share, and font/glyph resolution all verified. Only the rendered window is
-  unverified (needs an interactive desktop).
+  the ryanoasis GitHub release (winget has no Hack package).
+- MTU fix is permanent: `wsl-vpn-mtu.service` is installed and enabled (verified reacting to link
+  events). Earlier plans for TCP MSS clamping are moot — `iptables`/`nft` are not installed.
 
 ## Conventions
 - Keep `home.nix` cross-platform; macOS specifics go in a future `darwinConfigurations` block in `flake.nix`.
