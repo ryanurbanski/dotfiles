@@ -73,16 +73,27 @@ Repos are cloned **natively** into `~/dev` (never built over `/mnt/c`: no inotif
 dev-server watch mode never fires, and the 9p penalty is real — 22 MB of `.git` took 2 min).
 `/dev` at the filesystem root is the Linux device filesystem; `~/dev` is the `C:\dev` equivalent.
 
-**The VPN blocks package CDNs, not the feeds.** This is the big one, and it presents as an auth
-error. Azure DevOps feed *metadata* (`pkgs.dev.azure.com`) stays reachable with the VPN on, but
-tarballs come from `*.blob.core.windows.net`, which is blocked — so `npm ci` authenticates, reads
-all metadata, then dies after ~1300 `ECONNRESET`s with npm's useless "Exit handler never called!".
-`dotnet restore` fails the same way (100s timeouts). **Install with the VPN off; run with it on**
-(the API needs internal `*.route53.lexis.com`).
-- One-line VPN check: `curl -s -o /dev/null -w '%{http_code}' https://github.com`
-  → `200` = VPN off, installs will work. `000` = VPN on.
+**"The VPN blocks things" — SUSPECTED to be the MTU bug, NOT the VPN. Needs confirmation.**
+Historically: with the VPN on, `github.com` returned nothing and `npm ci` died after ~1300
+`ECONNRESET`s from `*.blob.core.windows.net` (npm reports the useless "Exit handler never
+called!"), while Azure DevOps feed *metadata* stayed reachable. `dotnet restore` failed the same
+way with 100s timeouts. The workaround was: install with the VPN off, run with it on.
+
+**Evidence it was really the MTU problem** (see the section above): with `eth2` clamped to 1350
+and the VPN **on**, `github.com` returns 200, `raw.githubusercontent.com` fetches fine, and
+`git push` succeeds — all of which failed the day before under the same VPN state. The mechanism
+matches exactly: DNS and the TCP handshake fit under the limit, the TLS payload does not, so
+connections stall or reset rather than being refused.
+
+**Not yet proven.** A `git push` and a 5 KB fetch are not 806 MB of small tarballs. The honest
+test is `npm ci` on another repo with the VPN on and the MTU service running. Until then keep
+the VPN-off fallback in mind, but try VPN-on first — it will probably just work.
+Also note the original gotcha predates `networkingMode=mirrored`, so part of it may simply be
+stale rather than wrong.
+- Quick reachability check: `curl -s -o /dev/null -w '%{http_code}' https://github.com`
+  → `200` = public internet works. `000` = something is blocking it (MTU or VPN).
 - Toggling the VPN takes a moment to propagate into WSL. Verify before concluding anything;
-  internal DNS resolving (`getent hosts cdc1c-i-services.route53.lexis.com`) means it's still on.
+  internal DNS resolving (`getent hosts cdc1c-i-services.route53.lexis.com`) means it is on.
 
 **VPN + MTU: the silent packet black-hole.** With the VPN on, the path to internal services
 drops packets over **1380 bytes**, but WSL sets the VPN-routed interface (`eth2`) to **1400**.
