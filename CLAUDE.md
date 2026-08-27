@@ -16,6 +16,10 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
 - **Be concise.** Lead with the answer, then the reasoning. Tables for anything comparative.
 - **Never commit or push without asking first.**
 - No `Co-Authored-By` trailer in commit messages.
+- **Always `cd` into the repo before committing — never `git -C <path> commit`.** Permission
+  rules match a command prefix, so `Bash(git commit *)` (an `ask` rule, so commits always
+  prompt) does NOT match `git -C /path commit`. Using `git -C` for a commit silently bypasses
+  that prompt. Read-only `git -C ... status/diff/log` is fine.
 - When adding a skill under `.claude/skills/`, also add it to the skills table in README.md.
 
 ## What this is
