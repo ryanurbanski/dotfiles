@@ -34,9 +34,9 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
   `gh` credential helper lives in `~/.gitconfig` (survives rebuilds). Push/pull works from WSL.
 
 ## Gotchas (WSL2 + corporate network)
-- **Corporate VPN blocks WSL2 IPv4** → github.com (and LazyVim plugin fetches, `git push/pull`) time out
-  with the VPN on; IPv6 (Nix cache) still works. **Turn the VPN OFF for dev-environment changes**, on for
-  normal work. Mirrored networking (`.wslconfig`) is set but only restores IPv6.
+- **IPv4 issues resolved.** The earlier VPN-blocking problems were likely MTU-related (confirmed and fixed
+  via `wsl-vpn-mtu.service`). IPv4 traffic to github.com and npm registries now works reliably with the VPN on.
+  IPv6 (Nix cache) also works. No more need to toggle the VPN for dev work.
 - If a git repo ever lives on `/mnt/c`, set `git config --global --add safe.directory '*'` (also in home.nix).
 
 ## Layout
@@ -67,9 +67,10 @@ absolute `~/.nix-profile/bin/` path. Verify with `env -i HOME=$HOME bash -lc 'co
 (keep HOME — clearing it breaks profile sourcing and gives a false negative).
 
 ## LazyVim notes
-- Stock LazyVim starter — no options/keymaps/autocmds customized yet, so
-  `lua/config/*.lua` are still the untouched defaults and `lua/plugins/example.lua` is
-  entirely commented out. Only addition is `lua/plugins/tmux-navigator.lua`.
+- Stock LazyVim starter with customizations: `lua/config/options.lua` has WSL2 clipboard
+  integration (copy via `clip.exe`, paste via `powershell.exe Get-Clipboard`); `lua/config/autocmds.lua`
+  adds autosave on `InsertLeave` and `FocusLost` (like VSCode, for live reload). Only other addition
+  is `lua/plugins/tmux-navigator.lua`.
 - **Treesitter needs the `tree-sitter` CLI**, not just a C compiler: LazyVim 16 ships
   nvim-treesitter's `main` branch, which compiles parsers via the CLI. Mason can't install
   it here (its installer wants npm or cargo, neither present), so `tree-sitter` comes from
@@ -216,41 +217,33 @@ only so it is not re-derived.
 
 Nothing here is blocking. Roughly in order of daily value.
 
-1. **nvim clipboard is not wired up.** `has('clipboard')` is 0 and `win32yank` is absent, so
-   `"+y` / `"+p` do nothing — only terminal-level `Ctrl+Shift+V` works. Fix via `win32yank` in
-   `home.nix`, or point `g:clipboard` at `clip.exe`/`powershell.exe` (no extra dependency; the
-   plumbing is already proven by the `--from-clipboard` PAT flow).
-2. **Autosave in nvim.** Coming from VSCode autosave, and this has already cost two lost edits
-   (a password and a tmux prefix change). LazyVim sets `autowrite = true`, but that only fires on
-   buffer-switching commands — never on idle or `Esc`, which is misleading. Options:
-   `auto-save.nvim`, or an `InsertLeave`/`FocusLost` autocmd (~6 lines, no plugin).
-3. **Roll the workspace out** to ConvoSearch / CompanyProfile / Search.Gns. Mechanical now: a
+1. **Roll the workspace out** to ConvoSearch / CompanyProfile / Search.Gns. Mechanical now: a
    `workspaces/*.conf` each (~10 lines) plus a name in `DEFAULT_ORDER`. Start with **Search.Gns**
    (pure JS/TS, no .NET). Clone natively — see the MSBuild-intermediates trap above.
-4. **Secret in a tracked file** (parked by choice — long-standing).
+2. **Secret in a tracked file** (parked by choice — long-standing).
    `FeaturePeer.PeopleCard/server/src/PeopleCard.PeerApplication/appsettings.Development.json`
    holds the `DefaultUser` password and *is* tracked, so it is both committable by accident and
    destroyed by merges — which has already happened once. Fix when ready:
    `ApplicationOptions__Authentication__DefaultUser__Password` in an untracked
    `~/.config/peoplecard.env` (mode 600) sourced by `pc-dev`. Interim guard:
    `git update-index --skip-worktree <file>`.
-5. **README.md has drifted**, and one line is actively wrong: it still claims node/npm was "left
+3. **README.md has drifted**, and one line is actively wrong: it still claims node/npm was "left
    out on purpose" (nodejs_22 is installed). The repo-layout tree predates
    starship.toml/layouts/workspaces/.local/bin/systemd; "Daily use" claims nvim is the only
    live-symlinked config; the gotchas section still asserts the VPN blocks IPv4 as fact rather
    than suspected-MTU. Worth a pass before anyone else reads it.
-6. **Starship styling pass** — the format is the reference's, untuned. See the TODO in `home.nix`.
+4. **Starship styling pass** — the format is the reference's, untuned. See the TODO in `home.nix`.
    Five palettes ship in `starship.toml`; `tokyonight_night` would sit better with the
    rose-pine-moon WezTerm theme than catppuccin does.
-7. **LazyVim customization** — `lua/config/*.lua` are still untouched defaults. Angular LSP is now
+5. **LazyVim customization** — `lua/config/*.lua` are still untouched defaults. Angular LSP is now
    possible (node is installed); `angularls` may need pinning for Angular 12.
-8. **`AGENTS.md`**; `~/OneDrive` convenience symlink. (`~/dev` exists; Claude Code CLI installed.)
-9. **Push to ln-internal from WSL** needs work-GitHub credentials. Identity is already correct
+6. **`AGENTS.md`**; `~/OneDrive` convenience symlink. (`~/dev` exists; Claude Code CLI installed.)
+7. **Push to ln-internal from WSL** needs work-GitHub credentials. Identity is already correct
    per-directory via the git conditional includes — this is only about *credentials*. Committing
    needs none. SSH host aliases are the clean answer; `gh auth switch` is global, so not automatic.
-10. **Report upstream:** the *committed* `client/package-lock.json` in PeopleCard is out of sync
-    with `package.json`, so `npm ci` fails on any fresh clone on any OS. The working lockfile is
-    uncommitted in the Windows tree.
+8. **Report upstream:** the *committed* `client/package-lock.json` in PeopleCard is out of sync
+   with `package.json`, so `npm ci` fails on any fresh clone on any OS. The working lockfile is
+   uncommitted in the Windows tree.
 
 ### Status facts worth keeping
 - Shell: zsh is reached by WezTerm launching a login bash that `exec`s `zsh -l` (no `chsh`;
@@ -274,5 +267,5 @@ Nothing here is blocking. Roughly in order of daily value.
   Gotcha: starship runs `custom` module commands via `/bin/sh`, which is **dash** on Ubuntu.
   Upstream's `custom.giturl` uses bash-only `[[ ... =~ ... ]]`, so it needs an explicit
   `shell = ["bash", "--noprofile", "--norc"]` or it fails silently.
-- Commit messages: concise, imperative. Push only when the VPN is off.
+- Commit messages: concise, imperative.
 - A redundant OneDrive copy may still exist at `…/ryan/dotfiles.old*` — ignore it; this repo is authoritative.
