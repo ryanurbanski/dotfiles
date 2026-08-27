@@ -139,6 +139,11 @@ in
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/tmux-snap";
   home.file.".local/bin/dev-workspace".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/dev-workspace";
+  # Claude Code permission posture (defaultMode + ask rules). Versioned so it reaches the Mac
+  # and survives being clobbered. Only settings.json is linked — settings.local.json holds
+  # per-machine accumulated approvals, is gitignored, and Claude Code writes to it directly.
+  home.file.".claude/settings.json".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.claude/settings.json";
   home.file.".config/starship.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/starship.toml";
   home.file.".config/nvim".source =

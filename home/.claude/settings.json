@@ -1,0 +1,21 @@
+{
+  "model": "haiku",
+  "theme": "dark",
+  "permissions": {
+    "defaultMode": "auto",
+    "ask": [
+      "Bash(> /dev/sd*)",
+      "Bash(chmod -R *)",
+      "Bash(chown *)",
+      "Bash(dd *)",
+      "Bash(git clean -fd *)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(killall *)",
+      "Bash(mkfs*)",
+      "Bash(pkill *)",
+      "Bash(rm -rf *)",
+      "Bash(sudo *)"
+    ]
+  }
+}

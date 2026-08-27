@@ -14,7 +14,12 @@ This file is auto-loaded when a Claude Code session is rooted here so the contex
   instead of guessing.
 - **Don't re-derive or re-explain what is already in this file.**
 - **Be concise.** Lead with the answer, then the reasoning. Tables for anything comparative.
-- **Never commit or push without asking first.**
+- **Never commit or push without asking first — but ask in conversation, not via a prompt.**
+  Commits are deliberately NOT gated by a permission rule; the asking is behavioural, which is
+  what makes the rhythm work. The pattern to follow: finish a coherent chunk of work, summarise
+  what would be committed, and offer. Do not interrupt mid-task to ask, and do not batch up
+  unrelated changes silently. `git push` IS gated by a permission rule as a second line of
+  defence, so a push always surfaces even if the conversational ask is missed.
 - No `Co-Authored-By` trailer in commit messages.
 - **Always `cd` into the repo before committing — never `git -C <path> commit`.** Permission
   rules match a command prefix, so `Bash(git commit *)` (an `ask` rule, so commits always
