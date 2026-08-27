@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -o /dev/null *)",
+      "Bash(curl -sk -o /dev/null *)",
+      "Bash(dotnet --info)",
+      "Bash(dotnet --version)",
+      "Bash(getent *)",
+      "Bash(git check-ignore *)",
+      "Bash(ip -4 addr *)",
+      "Bash(ip -o link *)",
+      "Bash(ip link *)",
+      "Bash(ip route *)",
+      "Bash(journalctl *)",
+      "Bash(nix eval *)",
+      "Bash(npm view *)",
+      "Bash(starship module *)",
+      "Bash(starship prompt *)",
+      "Bash(systemctl is-active *)",
+      "Bash(systemctl is-enabled *)",
+      "Bash(systemctl status *)",
+      "Bash(tmux -V)",
+      "Bash(tmux capture-pane *)",
+      "Bash(tmux display-message *)",
+      "Bash(tmux has-session *)",
+      "Bash(tmux list-keys *)",
+      "Bash(tmux list-panes *)",
+      "Bash(tmux list-sessions *)",
+      "Bash(tmux list-windows *)",
+      "Bash(tmux show-options *)"
+    ]
+  }
+}
