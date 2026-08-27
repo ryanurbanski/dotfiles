@@ -1,8 +1,5 @@
 {
-  "model": "haiku",
-  "theme": "dark",
   "permissions": {
-    "defaultMode": "auto",
     "ask": [
       "Bash(> /dev/sd*)",
       "Bash(chmod -R *)",
@@ -16,6 +13,9 @@
       "Bash(pkill *)",
       "Bash(rm -rf *)",
       "Bash(sudo *)"
-    ]
-  }
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "sonnet",
+  "theme": "dark"
 }
