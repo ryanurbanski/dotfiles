@@ -193,6 +193,25 @@ launch-profile override has to be copied across after cloning.
 request finished `302` in 86 ms. Compare against the Windows appshell to distinguish a service
 outage from a rejected `localhost` callback.
 
+**STARTUP ORDER MATTERS — the one to remember.** The shell fetches every peer's manifest **once,
+at boot**, and never retries. If the PeopleCard API is not already listening on `:44306` when the
+shell starts, registration fails with `Error Processing Manifest: fppeoplecard` /
+`KeyNotFoundException`, no routes are created, and `POST /f/People/Search` returns **404** even
+though client and API are both healthy. Confirmed: restarting in the correct order fixes it.
+
+Correct order: **config `:5500` → client `:3000` → API `:44306` → shell `:44308`**, waiting for the
+API to log `Now listening` before starting the shell.
+
+Check it: `tmux capture-pane -p -J -S -30000 -t radix-maximus.2 | grep -i 'Error Processing Manifest'`
+(absent = registered), and `/Diagnostics/Routes` should contain `peoplecard` — zero occurrences
+there while other peers show dozens means registration failed.
+
+An earlier version of this note blamed CoreFx version skew (PeopleCard emits with
+`serviceapi.annotations 0.1.x`, Radix parses with `3.0.2`, and the parser knows
+`webSocket`/`serverSentEvent`/`bindingSource`/`tokenType`, which the manifest omits). That was a
+hypothesis and it was **wrong** — the same package versions work when the order is right. Noted
+only so it is not re-derived.
+
 ## Parked — work-repo items, to resume after the env-config pass (2026-08-27)
 
 Deliberately deferred so setup/config work comes first. Nothing here is blocking.
