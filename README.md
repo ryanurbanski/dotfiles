@@ -38,6 +38,17 @@ dotfiles/
   rebuild.sh         # daily: apply config changes (home-manager switch)
 ```
 
+## Claude Code skills
+
+Project skills live in `.claude/skills/<name>/SKILL.md` and are auto-discovered by any Claude
+Code session started in this repo. Invoke with `/<name>`. Keep this list current when adding one.
+
+| Skill | Use it for |
+|-------|-----------|
+| `/dotfiles-edit` | Changing anything in this repo — which edits need `./rebuild.sh` vs none, per-app reload semantics, secret handling, and the verification bar |
+
+Skills are discovered at session start, so a newly added one only appears in **new** sessions.
+
 ## Setting up a new machine
 
 ### A. Windows host prep (skip on macOS)

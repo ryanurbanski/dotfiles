@@ -22,7 +22,7 @@ set -uo pipefail
 SESSION="dev"
 CONF_DIR="$HOME/.dotfiles/home/.config/tmux/workspaces"
 LAYOUT_DIR="$HOME/.dotfiles/home/.config/tmux/layouts"
-DEFAULT_ORDER=(peoplecard maximus-nexis)
+DEFAULT_ORDER=(peoplecard maximus-nexis radix-maximus)
 
 die() { echo "dev-workspace: $*" >&2; exit 1; }
 
