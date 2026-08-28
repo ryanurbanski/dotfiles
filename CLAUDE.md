@@ -244,8 +244,10 @@ Nothing here is blocking. Roughly in order of daily value.
 4. **Starship styling pass** — the format is the reference's, untuned. See the TODO in `home.nix`.
    Five palettes ship in `starship.toml`; `tokyonight_night` would sit better with the
    rose-pine-moon WezTerm theme than catppuccin does.
-5. **LazyVim customization** — `lua/config/*.lua` are still untouched defaults. Angular LSP is now
-   possible (node is installed); `angularls` may need pinning for Angular 12.
+5. **LazyVim customization** — `options.lua` and `autocmds.lua` now carry the clipboard
+   (`clip.exe`) and autosave (`InsertLeave`/`FocusLost`) additions; `keymaps.lua` is still the
+   untouched default. Angular LSP is now possible (node is installed); `angularls` may need
+   pinning for Angular 12.
 6. **`AGENTS.md`**; `~/OneDrive` convenience symlink. (`~/dev` exists; Claude Code CLI installed.)
 7. **Push to ln-internal from WSL** needs work-GitHub credentials. Identity is already correct
    per-directory via the git conditional includes — this is only about *credentials*. Committing
