@@ -73,6 +73,11 @@ in
       # binary (or nothing), which is why EDITOR/VISUAL are set to nvim separately.
       vim = "nvim";
       vi = "nvim";
+      lsl = "ls -al";
+      ".." = "cd ..";
+      "..." = "cd ../..";
+      "...." = "cd ../../..";
+      "....." = "cd ../../../..";
     };
   };
 
@@ -86,6 +91,13 @@ in
     # (kunchenguid pattern) so it can be edited and re-read without a home-manager rebuild.
     # Setting `settings` as well would make home-manager generate ~/.config/starship.toml
     # and collide with that symlink.
+  };
+
+  # zoxide — frecency-based `cd` replacement (commands: `z`, `zi`). The module installs
+  # the package AND generates the zsh init hook, same pattern as starship above.
+  programs.zoxide = {
+    enable = true;
+    enableZshIntegration = true;
   };
 
   # Personal identity for this machine. NOTE: this sets the *global* git identity in

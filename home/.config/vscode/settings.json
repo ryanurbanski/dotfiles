@@ -1,0 +1,451 @@
+{
+    // ── home/.config/vscode/settings.json ────────────────────────────────
+    // Snapshot of %APPDATA%\Code\User\settings.json (Windows), imported
+    // 2026-09-02. NOT Nix-managed yet — VS Code runs as a Windows app on
+    // this machine, so home-manager's live-symlink pattern (used for
+    // nvim/tmux/wezterm) can't reach it. Same bucket as the WezTerm stub /
+    // AutoHotkey script: edit here, then copy by hand to
+    // %APPDATA%\Code\User\settings.json until this is wired into home.nix
+    // (see the "Config map" section of README.md).
+    //
+    // VS Code has no general per-OS branching *within* settings.json — only
+    // the specific settings VS Code itself defines with an OS suffix
+    // actually vary (see `terminal.integrated.defaultProfile.windows`,
+    // `terminal.external.osxExec` below). Anything else that needs a
+    // genuinely different value on macOS goes in the "macOS deltas" block
+    // at the end of this file — empty for now, until there's a Mac to test
+    // against. If the values diverge a lot, a separate VS Code Profile
+    // (Settings Sync's per-profile export) may end up being the better tool
+    // than cramming both platforms into one file.
+    "editor.fontFamily": "CaskaydiaCove Nerd Font, SFMono-Medium, SFMono-Regular, Consolas, Liberation Mono, Menlo, Monaco, monospace, Fira Mono, 'Courier New', Fira code",
+    "editor.suggestSelection": "first",
+    "vsintellicode.modify.editor.suggestSelection": "automaticallyOverrodeDefaultValue",
+    "files.exclude": {
+        "**/.classpath": true,
+        "**/.project": true,
+        "**/.settings": true,
+        "**/.factorypath": true
+    },
+    "vim.foldfix": true,
+    "files.autoSave": "onFocusChange",
+    "editor.minimap.enabled": false,
+    "liveServer.settings.donotShowInfoMsg": true,
+    "editor.wordWrap": "on",
+    "editor.detectIndentation": false,
+    "highlight-matching-tag.styles": {
+        "opening": {
+            "left": {
+                "custom": {
+                    "borderWidth": "0 0 0 2px",
+                    "borderStyle": "solid",
+                    "borderColor": "#A85751",
+                    "borderRadius": "5px",
+                    "overviewRulerColor": "white"
+                }
+            },
+            "right": {
+                "custom": {
+                    "borderWidth": "0 2px 0 0",
+                    "borderStyle": "solid",
+                    "borderColor": "#A85751",
+                    "borderRadius": "5px",
+                    "overviewRulerColor": "white"
+                }
+            }
+        }
+    },
+    "editor.accessibilitySupport": "off",
+    "rest-client.decodeEscapedUnicodeCharacters": true,
+    "rest-client.previewColumn": "current",
+    "rest-client.previewResponseInUntitledDocument": true,
+    "rest-client.requestNameAsResponseTabTitle": true,
+    "liveServer.settings.CustomBrowser": "chrome",
+    "vim.useSystemClipboard": true,
+    // "terminal.integrated.fontFamily": "Consolas",
+    // "terminal.integrated.fontFamily": "'Menlo for Powerline'",
+    "terminal.integrated.fontFamily": "CascadiaMono",
+    "terminal.integrated.fontSize": 11,
+    // "terminal.integrated.lineHeight": 1.2,
+    // "workbench.action.terminal.scrollUp": 0.8,
+    "terminal.external.osxExec": "iTerm.app",
+    "terminal.integrated.shell.osx": "/bin/zsh",
+    "python.languageServer": "Pylance",
+    "emmet.includeLanguages": {
+        "django-html": "html"
+    },
+    "files.associations": {
+        "*.html": "html",
+        ".manifest": "yaml"
+    },
+    "yaml.schemas": {
+      "https://www.lexisnexis.dev/manifest-schema.json": ".manifest"
+    },
+    "redhat.telemetry.enabled": false,
+    "CopyFileToNewTab": {
+      "prefix": "copyToNewTab",
+      "body":[
+          "gg",
+          "V",
+          "G",
+          "y",
+          ":enew<CR>",
+          "p",
+          "<Esc>",
+          "if bufname('%') =~ '\\[metadata\\].*\\.cs$'",
+          "    :execute \"normal! i[tempRead]\"",
+          "    :execute \"normal! $a\"",
+          "endif",
+          ":w %<CR>",
+          ":bd!<CR>"
+      ],
+      "description": "Copy selected code to a new buffer with a temporary name, same as current buffer if in [metadata] folder and .cs file (modified from chatGPT suggestion)"
+    },
+    "vim.normalModeKeyBindingsNonRecursive": [
+        {
+            "before": ["<leader>", "r"],
+            "commands": ["CopyFileToNewTab"]
+        },
+        {
+            "before": [
+                "<leader>",
+                "a"
+            ],
+            "commands": [
+                "editor.action.insertSnippet",
+                {
+                    "args": {
+                        "snippet": [
+                            "gg",
+                            "V",
+                            "G",
+                            "y"
+                        ]
+                    },
+                    "command": "editor.action.insertSnippet"
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "t"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "\n\n<!-- =========================================================== --><p>&nbsp</p><p>&nbsp</p>\n## **Title**\n### $CURRENT_DAY_NAME_SHORT $CURRENT_MONTH_NAME $CURRENT_DATE, $CURRENT_YEAR\n--------------------------\n**Video: name.mp4**"
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "h"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "<hr>"
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "f"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "1. "
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "."
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "- "
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "d"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args":   {
+                        "snippet": " $CURRENT_DAY_NAME_SHORT $CURRENT_MONTH_NAME $CURRENT_DATE, $CURRENT_YEAR"
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "q"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "> "
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "z"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "```sh\n\n```"
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                "p"
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "<p>&nbsp</p>"
+                    }
+                }
+            ]
+        },
+        {
+            "before": [
+                "<leader>",
+                " "
+            ],
+            "after": [],
+            "commands": [
+                {
+                    "command": "editor.action.insertSnippet",
+                    "args": {
+                        "snippet": "<br>"
+                    }
+                }
+            ]
+        },
+    ],
+    "markdownTablePrettify.columnPadding": 1,
+    "[markdown]": {
+        "editor.defaultFormatter": "darkriszty.markdown-table-prettify"
+    },
+    "vim.sneak": true,
+    "workbench.colorCustomizations": {},
+    "sync.gist": "47c7bea18523c9b42d40b0d69cc67e18",
+    "sync.autoUpload": true,
+    "workbench.colorTheme": "Nord Deep",
+    "[html]": {
+
+        "editor.suggest.insertMode": "replace",
+        "gitlens.codeLens.scopes": [
+            "document"
+        ],
+        "editor.defaultFormatter": "vscode.html-language-features"
+    },
+    "angular.forceStrictTemplates": true,
+    "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
+    "eslint.alwaysShowStatus": true,
+    "eslint.format.enable": true,
+    "eslint.nodeEnv": "",
+    "eslint.validate": [
+      "typescript",
+      "typescriptreact"
+    ],
+    "editor.codeActionsOnSave": {
+      "source.fixAll.eslint": "never"
+    },
+    "[typescript]": {
+        "editor.defaultFormatter": "vscode.typescript-language-features"
+    },
+    "[json]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    "editor.linkedEditing": true,
+    "security.workspace.trust.untrustedFiles": "open",
+    "advancedNewFile.convenienceOptions": [
+    
+      "last",
+      "current",
+      "root"
+    ],
+    "terminal.external.windowsExec": "C:\\Users\\urbanskr\\AppData\\Local\\Microsoft\\WindowsApps\\wt.exe",
+    "terminal.integrated.altClickMovesCursor": false,
+    "terminal.integrated.copyOnSelection": true,
+    "js-unicode-preview.languages": [
+    
+      "json",
+      "javascript",
+      "javascriptreact",
+      "typescript",
+      "typescriptreact"
+    ],
+    "gitlens.codeLens.authors.enabled": false,
+    "gitlens.codeLens.enabled": false,
+    "terminal.integrated.cursorBlinking": true,
+    "terminal.integrated.letterSpacing": 1,
+    "gitlens.views.repositories.showBranches": false,
+    "terminal.integrated.fastScrollSensitivity": 1,
+    "diffEditor.ignoreTrimWhitespace": false,
+    "omnisharp.sdkIncludePrereleases": false,
+    "omnisharp.useGlobalMono": false,
+    "omnisharp.useModernNet": true,
+    "razor.devmode": true,
+    "diffEditor.renderSideBySide": false,
+    "terminal.integrated.profiles.windows": {
+      "PowerShell": {
+        "source": "PowerShell",
+        "icon": "terminal-powershell"
+      },
+      "Command Prompt": {
+        "path": [
+          "${env:windir}\\Sysnative\\cmd.exe",
+          "${env:windir}\\System32\\cmd.exe"
+        ],
+        "args": [],
+        "icon": "terminal-cmd"
+      },
+      "Git Bash": {
+        "source": "Git Bash"
+      },
+      "Windows PowerShell": {
+        "path": "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    "git.confirmSync": false,
+    "workbench.iconTheme": "material-icon-theme",
+    "csharpextensions.privateMemberPrefix": "_",
+    "csharpextensions.useThisForCtorAssignments": false,
+    "git.openRepositoryInParentFolders": "always",
+    "[python]": {
+      "editor.formatOnType": true
+    },
+    "editor.tabSize": 2,
+    "angular.enableIvy": true,
+    "git.suggestSmartCommit": false,
+    "editor.inlineSuggest.suppressSuggestions": false,
+    "htmlhint.options": {
+      "attr-lowercase": false
+    },
+    "doctype-first": false,
+    "dotnet.defaultSolution": "All.sln",
+    "dotnet.codeLens.enableReferencesCodeLens": false,
+    "workbench.startupEditor": "none",
+    "eslint.codeActionsOnSave.rules": null,
+    "git.autofetch": true,
+    "[plaintext]": {
+      "editor.suggest.showSnippets": false,
+      "editor.suggest.showWords": false,
+      "editor.acceptSuggestionOnCommitCharacter": false,
+      "editor.acceptSuggestionOnEnter": "off"
+    },
+    "[glimmer-js]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.foldingStrategy": "indentation"
+    },
+    "[glimmer-ts]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.foldingStrategy": "indentation"
+    },
+    "prettier.documentSelectors": [
+      "**/*.gts",
+      "**/*.gjs"
+    ],
+    "python.analysis.extraPaths": [],
+    "github.copilot.editor.enableAutoCompletions": true,
+    "lldb.suppressUpdateNotifications": true,
+    "FSharp.suggestGitignore": false,
+    "css.validate": false,
+    "stylelint.config": null,
+    "stylelint.validate": [
+        "less"
+    ],
+    "stylelint.snippet": [
+        "less"
+    ],
+    "prettier.configPath": ".prettierrc.json",
+    "prettier.endOfLine": "crlf",
+    "swift.warnAboutSymlinkCreation": false,
+    "github.copilot.nextEditSuggestions.enabled": true,
+    "mochaExplorer.files": "client/src/micro-frontends/**/*.spec.ts",
+    "mochaExplorer.require": "ts-node/register",
+    "mochaExplorer.timeout": 999999,
+    "mochaExplorer.env": {
+        "TS_NODE_PROJECT": "tsconfig.spec.json",
+    },
+    "[dockercompose]": {
+      "editor.insertSpaces": true,
+      "editor.tabSize": 2,
+      "editor.autoIndent": "advanced",
+      "editor.quickSuggestions": {
+        "other": true,
+        "comments": false,
+        "strings": true
+      },
+      "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "[github-actions-workflow]": {
+      "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "chat.viewSessions.orientation": "stacked",
+    "java.imports.gradle.wrapper.checksums": [
+      {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "allowed": true
+      }
+    ],
+    "workbench.activityBar.location": "hidden",
+    "yaml.disableSchemaDetection": [
+      "**/docker-compose.yml",
+      "**/docker-compose.yaml",
+      "**/docker-compose.*.yml",
+      "**/docker-compose.*.yaml",
+      "**/compose.yml",
+      "**/compose.yaml",
+      "**/compose.*.yml",
+      "**/compose.*.yaml"
+    ]
+
+    // ── macOS deltas (TODO) ────────────────────────────────────────────
+    // Empty until there's a Mac to test against. Candidates once that
+    // happens: `editor.fontFamily` (Nerd Font naming/availability differs
+    // per OS), the `terminal.integrated.profiles.osx` equivalent of the
+    // `.windows` block above, and `terminal.external.osxExec` (already
+    // present, unverified — set from memory of a prior Mac, not tested
+    // on this machine).
+}

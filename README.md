@@ -29,6 +29,8 @@ dotfiles/
       nvim/          # LazyVim config (live-edited via mkOutOfStoreSymlink) — TODO
       tmux/          # tmux.conf
       wezterm/       # wezterm.lua — canonical config for both Windows and macOS
+      vscode/        # settings.json + keybindings.json — snapshot only, not
+                      # yet Nix-managed (VS Code runs as a Windows app here)
     oh-my-posh/      # Powerlevel10k_classic.omp.json (Windows PowerShell only)
   windows/
     autohotkey/      # Vim.ahk  (CapsLock->Esc, CapsLock+hjkl nav, modifier remaps)
@@ -37,6 +39,48 @@ dotfiles/
   bootstrap.sh       # fresh machine: install Nix + first home-manager switch
   rebuild.sh         # daily: apply config changes (home-manager switch)
 ```
+
+## Config map
+
+Where a config actually lives, and how a change to it takes effect.
+
+**Live-symlinked** (`mkOutOfStoreSymlink`) — edit the repo path directly, effective immediately:
+
+| Config | Path | Notes |
+|---|---|---|
+| Starship | `home/.config/starship.toml` | Re-read every prompt — no reload needed. |
+| Neovim (LazyVim) | `home/.config/nvim/` | Restart nvim; `:Lazy sync` if the plugin spec changed. |
+| tmux | `home/.config/tmux/` | `tmux source-file ~/.config/tmux/tmux.conf` to reload. |
+| WezTerm | `home/.config/wezterm/` | `Ctrl+Shift+R` — its watcher doesn't cross `\\wsl.localhost`. |
+| Claude Code (global) | `home/.claude/settings.json` | → `~/.claude/settings.json`; applies to every session on the machine. |
+| Scripts | `home/.local/bin/*` | `pc-dev`, `wsl-vpn-mtu`, `tmux-snap`, `dev-workspace`. |
+
+**Nix-store-generated** — editing the real file is a no-op (overwritten on rebuild); edit the
+`home.nix` block instead, then `./rebuild.sh`:
+
+| Config | Real file | Edit instead |
+|---|---|---|
+| zsh | `~/.zshrc` | `programs.zsh` in `home.nix` |
+| git | `~/.config/git/config` | `programs.git` in `home.nix` |
+
+**Claude Code project settings** (this repo only, distinct from the global one above):
+
+| File | Tracked? | Scope |
+|---|---|---|
+| `.claude/settings.json` | yes | Read-only-command allowlist for sessions rooted in `~/.dotfiles`. |
+| `.claude/skills/dotfiles-edit/SKILL.md` | yes | The `/dotfiles-edit` skill. |
+| `.claude/settings.local.json` | no | Personal permission grants accumulated from use; machine-specific. |
+
+**Windows-side** — edited in the repo, but not symlinked; re-copy (or re-run) after editing:
+
+| File | Deployed to |
+|---|---|
+| `windows/wezterm/wezterm-stub.lua` | `%USERPROFILE%\.wezterm.lua` |
+| `windows/wslconfig.txt` | `%USERPROFILE%\.wslconfig` (then `wsl --shutdown`) |
+| `windows/autohotkey/Vim.ahk` | run from `\\wsl.localhost\Ubuntu\home\<user>\.dotfiles\windows\autohotkey\Vim.ahk` |
+
+Quick check for which bucket a file is in: `readlink -f <path>` — resolves into `~/.dotfiles/...`
+means live-symlinked, `/nix/store/...` means Nix-store-generated.
 
 ## Claude Code skills
 
