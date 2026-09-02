@@ -8,6 +8,13 @@
 return {
   {
     "christoomey/vim-tmux-navigator",
+    init = function()
+      -- Don't let <C-h/j/k/l> kick a zoomed tmux pane back out to its neighbours -- when
+      -- the current pane is zoomed, cross-pane navigation is almost never what's wanted.
+      -- Must be set before the plugin's own `if !exists(...)` guard runs, hence `init`
+      -- (which fires at registration time) rather than `config`/`opts`.
+      vim.g.tmux_navigator_disable_when_zoomed = 1
+    end,
     cmd = {
       "TmuxNavigateLeft",
       "TmuxNavigateDown",

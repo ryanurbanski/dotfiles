@@ -79,6 +79,20 @@ in
       "...." = "cd ../../..";
       "....." = "cd ../../../..";
     };
+    # Vi-mode command-line editing. starship's [character] module already has a
+    # vimcmd_symbol set (a yellow ": ") specifically for this -- it just had nothing to
+    # react to until vi-mode was actually on.
+    initContent = ''
+      bindkey -v
+      # Default 0.4s wait after Esc, to disambiguate a plain Esc from the start of an Alt-key
+      # escape sequence, reads as "did that even register" and invites mashing it -- which is
+      # a much more common bell trigger day-to-day than a genuine wrong-mode keystroke. 10ms
+      # is imperceptible for a deliberate press.
+      export KEYTIMEOUT=1
+      # Silence zle's own bell (wrong-mode keystrokes, backspace at an empty line, etc.) at
+      # the source, on top of the mode indicator above -- belt and suspenders.
+      unsetopt beep
+    '';
   };
 
   # Starship prompt — clean, fast, minimal (the same prompt the reference dotfiles

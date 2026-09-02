@@ -25,6 +25,7 @@ config.font = wezterm.font_with_fallback({ "CaskaydiaCove Nerd Font", "Hack Nerd
 -- Retina packs more pixels per point than a typical Windows display.
 config.font_size = is_macos and 15.0 or 12.0
 config.window_background_opacity = 0.80
+config.audible_bell = "Disabled" -- belt and suspenders alongside zsh's own `unsetopt beep`
 config.hide_tab_bar_if_only_one_tab = true
 config.window_decorations = "RESIZE"
 

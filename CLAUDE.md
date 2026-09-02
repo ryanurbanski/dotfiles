@@ -244,10 +244,10 @@ Nothing here is blocking. Roughly in order of daily value.
 4. **Starship styling pass** — the format is the reference's, untuned. See the TODO in `home.nix`.
    Five palettes ship in `starship.toml`; `tokyonight_night` would sit better with the
    rose-pine-moon WezTerm theme than catppuccin does.
-5. **LazyVim customization** — `options.lua` and `autocmds.lua` now carry the clipboard
-   (`clip.exe`) and autosave (`InsertLeave`/`FocusLost`) additions; `keymaps.lua` is still the
-   untouched default. Angular LSP is now possible (node is installed); `angularls` may need
-   pinning for Angular 12.
+5. **LazyVim customization** — `options.lua` and `autocmds.lua` carry the clipboard
+   (`clip.exe`) and autosave (`InsertLeave`/`FocusLost`) additions; `keymaps.lua` is no longer
+   the untouched default (see the folding section below). Angular LSP is now possible (node is
+   installed); `angularls` may need pinning for Angular 12.
 6. **`AGENTS.md`**; `~/OneDrive` convenience symlink. (`~/dev` exists; Claude Code CLI installed.)
 7. **Push to ln-internal from WSL** needs work-GitHub credentials. Identity is already correct
    per-directory via the git conditional includes — this is only about *credentials*. Committing
@@ -263,6 +263,67 @@ Nothing here is blocking. Roughly in order of daily value.
   the ryanoasis GitHub release (winget has no Hack package).
 - MTU fix is permanent: `wsl-vpn-mtu.service` is installed and enabled (verified reacting to link
   events). Earlier plans for TCP MSS clamping are moot — `iptables`/`nft` are not installed.
+
+## Neovim folding, Material icons, and tmux-nav fixes (2026-09-02)
+
+**Folding — `<leader>k` mirrors VSCode's Ctrl+K fold chords.** Bare `Ctrl+j/k/h/l` are already
+claimed by tmux-navigator (see below), and remapping `z` would clobber real `zj`/`zk`/`zl`/`zh`
+built-ins, so `<leader>k` (unused) was the clean prefix. Lives in `lua/config/keymaps.lua`:
+`kj`=`zR` (unfold all), `kl`=`za` (toggle), `k0`-`k9`=`foldlevel=N`, `k/`=toggle all multi-line
+comment folds, `ku`=toggle all import/`import_from` folds.
+- `k[`/`k]` (fold/unfold recursively) are **custom functions, not `zC`/`zO`**. `:help zC` says
+  "close all folds *under the cursor* recursively" — verified this means ascending through
+  every fold that *contains* the cursor line (closing parents), not descending into a target
+  fold's own children: on a method's signature line, `zC` collapsed the whole enclosing class
+  instead of just the method. `zO` has the mirror bug — it only acts on a fold that literally
+  contains the cursor's *current* line, so `k[` then `kl` (open one level; cursor stays on the
+  now-open header line) leaves plain `zO` unable to reach sibling folds nested deeper in the
+  body. Both custom functions probe the cursor's own fold range non-destructively
+  (`zc`+`foldclosed`/`foldclosedend`+`zo`) and then close/open every fold-start strictly inside
+  that range, sidestepping cursor-position dependence entirely.
+- Comment folding needed new query files, `after/queries/{ecma,lua,json}/folds.scm`
+  (`; extends` + `((comment) @fold (#match? @fold "\n"))`) — none of nvim-treesitter's shipped
+  fold queries capture comments at all. TOML/YAML/bash/Vimscript comments are single-line-only
+  by their own grammars (no multi-line comment token exists), so the same treatment there would
+  be a no-op, not a gap worth closing. Markdown has no distinct "comment" node either.
+- Import folding needed no new query: `ecma`/`python`'s shipped `folds.scm` already group
+  *every consecutive* import into one combined fold (`(import_statement)+ @fold`).
+
+**Icons: `mini.icons` is the real engine here, not `nvim-web-devicons`.** LazyVim 16 mocks
+`nvim-web-devicons` (`MiniIcons.mock_nvim_web_devicons()`, wired via `package.preload` in its
+own `plugins/ui.lua`) so older plugins keep working, but that mock's `set_icon`/
+`set_icon_by_filetype` are literal no-ops (`mini/icons.lua:615-616` — confirmed by reading the
+installed source, not the README). This rules out `DaikyXendo/nvim-material-icon` directly:
+it's a full devicons *replacement* (same module name as the real plugin), so installing it would
+race the mock for the same `package.preload` slot, and even "winning" that race wouldn't reach
+UI pieces that call `mini.icons` directly (bufferline/statusline), giving an inconsistent mix.
+Fix: ported that project's icon *data* (MIT-licensed) into `lua/util/material-icons-data.lua`
+(~1900 entries), wired into mini.icons' own `opts.extension`/`opts.file` override tables via
+`lua/plugins/material-icons.lua`. Colors are bucketed into mini.icons' 9 fixed `MiniIcons*`
+highlight groups (theme-tinted, shifts with the colorscheme) — a fixed-hex-per-icon version
+(colorscheme-independent) was built and explicitly reverted; theme-tinted was preferred.
+**Gotcha, bit us once already:** that data file must live under `lua/util/`, never
+`lua/plugins/` — lazy.nvim's `{ import = "plugins" }` treats every file directly under
+`lua/plugins/` as a plugin spec to validate, and throws "Invalid plugin spec" on any plain data
+table lacking a `[1]`/`dir`/`url`/`import` key.
+
+**Snacks.explorer breaks vim-tmux-navigator's edge detection.** It's a floating window under
+the hood (`Snacks.win`) even though it's laid out to look like a left sidebar, and
+vim-tmux-navigator decides "forward to tmux" by checking whether `wincmd h` changed `winnr()`
+— unreliable from inside a float. Fixed in `lua/plugins/explorer-tmux-nav.lua` by giving the
+explorer's list window an explicit `<C-h>` that shells out to `tmux select-pane -t $TMUX_PANE
+-L` directly. Important: this does **not** just call `:TmuxNavigateLeft` — that command has
+the identical wincmd-based gate internally, so it fires but still silently fails to cross over;
+the plugin's own logic had to be bypassed entirely, not just invoked from a new place. This
+also means it bypasses `g:tmux_navigator_disable_when_zoomed` (set in `tmux-navigator.lua`'s
+`init`, so `<C-h/j/k/l>` don't kick a zoomed pane back out), so that check is replicated by hand
+in `explorer-tmux-nav.lua` too.
+
+**Shell: zsh vi-mode is on** (`bindkey -v`, `KEYTIMEOUT=1`, `unsetopt beep`, all in `home.nix`'s
+`programs.zsh.initContent` — note `initExtra` is deprecated in the pinned home-manager, use
+`initContent`). `starship.toml`'s `[character]` module already had `vimcmd_symbol` configured
+and dormant — it just needed vi-mode actually turned on in the shell to have something to react
+to. WezTerm's `audible_bell = "Disabled"` too, belt-and-suspenders with `unsetopt beep`.
 
 ## Conventions
 - Keep `home.nix` cross-platform; macOS specifics go in a future `darwinConfigurations` block in `flake.nix`.

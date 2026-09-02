@@ -170,8 +170,13 @@ Built incrementally — this tracks what actually works right now:
 - [x] Default shell → zsh via WezTerm launching a login bash that `exec`s `zsh -l` (no `chsh` needed)
 - [x] Starship prompt format pinned explicitly (no toolchain modules; duration on the right)
 - [x] LazyVim (`home/.config/nvim/`) — 33 plugins, 23 treesitter parsers building
-- [x] vim-tmux-navigator wired on both sides (Ctrl+h/j/k/l across nvim splits + tmux panes)
-- [ ] node/npm for npm-based LSP servers (ts_ls, angularls) — left out on purpose, see CLAUDE.md
+- [x] vim-tmux-navigator wired on both sides (Ctrl+h/j/k/l across nvim splits + tmux panes),
+      including Snacks.explorer (a floating window, needed its own fix) and tmux zoom-respect
+- [x] VSCode-style nvim fold keybindings (`<leader>k` prefix) + comment/import fold support
+- [x] Material Design icons for mini.icons (explorer, bufferline, statusline)
+- [x] zsh vi-mode (`bindkey -v`) with a starship mode indicator and the bell disabled
+- [x] node/npm (`nodejs_22`) — installed for npm-based LSP servers (ts_ls, angularls); Mason
+      hasn't installed those servers yet
 - [ ] LazyVim customization (options, keymaps, language extras)
 - [ ] Claude Code + `AGENTS.md`
 
