@@ -6,6 +6,10 @@
 -- unused). The which-key group label lives in lua/plugins/which-key.lua.
 local map = vim.keymap.set
 
+-- Shift-J/Shift-K cycle buffer tabs (mirrors LazyVim's stock <S-h>/<S-l>, which are left as-is).
+map("n", "<S-j>", "<cmd>bprevious<cr>", { desc = "Prev Buffer" })
+map("n", "<S-k>", "<cmd>bnext<cr>", { desc = "Next Buffer" })
+
 map("n", "<leader>kj", "zR", { desc = "Unfold All" })
 map("n", "<leader>kl", "za", { desc = "Toggle Fold" })
 
