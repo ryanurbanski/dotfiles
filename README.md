@@ -143,8 +143,9 @@ Edit configs in this repo, then:
 `mkOutOfStoreSymlink`, so edits under `home/nvim/` take effect immediately with **no
 rebuild**.
 
-**Switching nvim colorschemes:** default is `nord-deep` (custom, `home/.config/nvim/colors/nord-deep.lua`,
-built from Ryan's VS Code "Nord Deep" theme), with `tokyonight` kept installed alongside it.
+**Switching nvim colorschemes:** default is `tokyonight`, with `nord-deep` (custom,
+`home/.config/nvim/colors/nord-deep.lua`, built from Ryan's VS Code "Nord Deep" theme) kept
+installed alongside it.
 Press `<leader>uC` for a live-preview picker of every installed colorscheme, or run
 `:colorscheme tokyonight` / `:colorscheme nord-deep` directly — either way that only affects the
 running session. To change the default that comes back after a restart, edit `opts.colorscheme`

@@ -1,6 +1,7 @@
--- Active colorscheme is nord-deep (colors/nord-deep.lua) -- the custom theme built from
--- Ryan's VS Code "Nord Deep" theme, promoted to default once the statusline/explorer/git
--- bleed from the first pass was fixed (see that file's header for the full story).
+-- Default colorscheme is tokyonight. nord-deep (colors/nord-deep.lua) -- the custom theme
+-- built from Ryan's VS Code "Nord Deep" theme -- was briefly promoted to default (2026-09-02)
+-- but reverted 2026-09-03: it's still installed and switchable below, just not the boot
+-- default.
 --
 -- tokyonight (this repo's original default, and nord-deep's own base -- it loads
 -- tokyonight first, then overrides syntax colors on top) is kept installed and italics
@@ -21,7 +22,7 @@ return {
   { "folke/tokyonight.nvim", lazy = true, opts = { styles = { comments = { italic = false }, keywords = { italic = false } } } },
   {
     "LazyVim/LazyVim",
-    opts = { colorscheme = "nord-deep" },
+    opts = { colorscheme = "tokyonight" },
   },
   {
     "nvim-lualine/lualine.nvim",
